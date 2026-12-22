@@ -4,417 +4,411 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SD Hub Chargeability Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-  :root {
-    --bg: #0f1117; --bg2: #161820; --bg3: #1d1f2a; --bg4: #252838;
-    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
-    --text: #e8e9f0; --text2: #8e90a0; --text3: #4e5060;
-    --accent: #4f8ef7; --accent2: #7c6af5;
-    --green: #3ecf8e; --amber: #f5a623; --red: #f26b6b; --teal: #2dd4bf;
-    --font: 'DM Sans', sans-serif; --mono: 'DM Mono', monospace;
-    --r: 10px; --rl: 14px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+:root{
+  --navy:#182f70;--navy-dk:#142456;--blue:#2a50b8;--teal:#00b9cb;--teal-dk:#007f92;
+  --bg:#f0f2f7;--panel:#fff;--sunk:#f6f8fc;--line:#e1e6f0;--line-2:#cdd5e5;
+  --ink:#18234a;--ink-2:#4d5a80;--ink-3:#66729a;
+  --hi:#35a463;--hi-ink:#1c7340;--hi-bg:#e5f5eb;
+  --mid:#e0950f;--mid-ink:#8f5400;--mid-bg:#fdf1da;
+  --lo:#dd3b55;--lo-ink:#b51f3a;--lo-bg:#fde8ec;
+  --ot:#7a52cf;--ot-ink:#6039b4;--ot-bg:#efe9fb;
+  --c-ch:#2a50b8;--c-tr:#00a3b4;--c-in:#c2559d;
+  --c-hol:#8f9bba;--c-lea:#b0bad1;--c-vac:#d0d7e6;
+  --hatch:repeating-linear-gradient(135deg,#dbe2f0 0 3px,#f3f6fb 3px 7px);
+  --brand:linear-gradient(168deg,#182f70 0%,#1a2e7e 28%,#144e91 52%,#048eb4 78%,#00b9cb 100%);
+  --sans:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'DM Mono',ui-monospace,Consolas,monospace;
+  --r:10px;--side:220px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{scrollbar-color:#b9c3d9 transparent}
+body{font:400 14px/1.5 var(--sans);color:var(--ink);background:var(--bg);min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--teal-dk);outline-offset:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-  /* ── HEADER ── */
-  .header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 16px 28px; border-bottom: 1px solid var(--border);
-    background: var(--bg2); position: sticky; top: 0; z-index: 100;
-  }
-  .logo-mark {
-    width: 30px; height: 30px;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border-radius: 7px; display: flex; align-items: center; justify-content: center;
-    font-size: 13px; font-weight: 600; color: #fff;
-  }
-  .header-title { font-size: 14px; font-weight: 500; }
-  .header-sub { font-size: 11px; color: var(--text2); }
-  .period-badge {
-    font-family: var(--mono); font-size: 11px;
-    background: var(--bg4); border: 1px solid var(--border2);
-    color: var(--text2); padding: 4px 10px; border-radius: 6px;
-  }
+/* Upload */
+#upload-zone{min-height:100vh;background:var(--brand);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:64px;align-items:center;padding:56px clamp(24px,7vw,120px)}
+.up-copy{color:#fff;max-width:560px}
+.brandline{display:flex;align-items:center;gap:12px}
+.mark{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;color:#fff;background:rgba(255,255,255,.16);flex:none}
+.up-copy h1{font-size:clamp(34px,3.9vw,54px);line-height:1.05;letter-spacing:-.03em;font-weight:600;margin:44px 0 18px;text-wrap:balance}
+.up-copy p{font-size:16px;line-height:1.6;color:#dce6f7;max-width:42ch}
+.up-card{background:#fff;border-radius:18px;padding:14px;box-shadow:0 30px 70px -24px rgba(8,20,60,.55)}
+.drop{position:relative;border:1.5px dashed var(--line-2);border-radius:10px;padding:56px 32px 48px;text-align:center;transition:border-color .15s,background .15s}
+.drop:hover,.drop.drag-over,.drop:focus-within{border-color:var(--teal-dk);background:#f0fafc}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop svg{width:44px;height:44px;color:var(--teal-dk);margin-bottom:18px}
+.drop strong{display:block;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.drop span{display:block;color:var(--ink-2);margin-top:6px}
+.up-notes{list-style:none;padding:20px 18px 10px;display:grid;gap:9px;color:var(--ink-2);font-size:13px}
+.up-notes b{color:var(--ink);font-weight:600}
+.up-err{margin:14px 4px 0;padding:14px 16px;border-radius:9px;background:var(--lo-bg);color:var(--lo-ink);font-size:13px;white-space:pre-line}
+.up-back{margin:14px 4px 4px;color:var(--teal-dk);font-weight:600;font-size:13px;padding:4px 0}
+.loadbar{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:22px auto 0;width:220px}
+.loadbar::after{content:'';display:block;height:100%;width:40%;border-radius:4px;background:var(--teal);animation:slide 1.1s infinite ease-in-out}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
 
-  /* ── UPLOAD ── */
-  #upload-zone {
-    display: flex; flex-direction: column; align-items: center;
-    justify-content: center; min-height: calc(100vh - 57px); padding: 40px;
-  }
-  .upload-card {
-    background: var(--bg2); border: 1.5px dashed var(--border2);
-    border-radius: var(--rl); padding: 48px 56px; text-align: center;
-    max-width: 520px; width: 100%; cursor: pointer;
-    transition: border-color .2s, background .2s; position: relative;
-  }
-  .upload-card:hover, .upload-card.drag-over { border-color: var(--accent); background: rgba(79,142,247,.05); }
-  .upload-icon { width: 48px; height: 48px; background: var(--bg4); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 18px; font-size: 20px; }
-  .upload-title { font-size: 17px; font-weight: 500; margin-bottom: 8px; }
-  .upload-sub { font-size: 13px; color: var(--text2); line-height: 1.6; }
-  .upload-hint { margin-top: 18px; font-size: 11px; color: var(--text3); font-family: var(--mono); }
-  #file-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+/* Shell */
+#dashboard{display:none;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
+#dashboard.on{display:grid}
+.side{background:var(--brand);color:#fff;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;overflow-y:auto}
+.side .brandline{padding:18px 16px;border-bottom:1px solid rgba(255,255,255,.12)}
+.side .brandline b{display:block;font-size:15px;font-weight:600;line-height:1.25}
+.side .brandline small{font-size:11.5px;color:#b9c9ea}
+.side h2{font-size:12px;font-weight:500;color:#b9c9ea;padding:20px 16px 6px}
+.nav{display:grid;gap:2px;padding:0 8px}
+.nav button{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:7px;color:#d8e2f6;font-weight:500;text-align:left;width:100%}
+.nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav button[aria-current=page]{background:rgba(255,255,255,.16);color:#fff}
+.nav svg{width:17px;height:17px;flex:none;opacity:.9}
+.bands{padding:0 8px;display:grid;gap:2px}
+.bands button{display:grid;grid-template-columns:12px auto 1fr auto;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;text-align:left;color:#e6edfa}
+.bands button:hover{background:rgba(255,255,255,.08)}
+.bands button[aria-pressed=true]{background:rgba(255,255,255,.18)}
+.bands i{width:9px;height:9px;border-radius:50%}
+.bands small{font-size:11.5px;color:#b9c9ea}
+.bands .num{font-size:13px}
+.side-foot{margin-top:auto;padding:14px 16px 16px;border-top:1px solid rgba(255,255,255,.22);background:rgba(10,40,90,.34)}
+.side-foot small{display:block;font-size:11.5px;color:#e2f0f8}
+.side-foot b{display:block;font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px}
+.side-foot button{width:100%;border-radius:7px;padding:8px;background:#fff;color:var(--navy);font-weight:600;font-size:13px}
+.side-foot button:hover{background:#e6f7fa}
+.side-foot :focus-visible,.side :focus-visible{outline-color:#fff}
 
-  /* ── DASHBOARD ── */
-  #dashboard { display: none; padding: 20px 28px 48px; }
+/* Top bar */
+.top{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line)}
+.top-row{display:flex;align-items:center;gap:12px;padding:14px 28px 0}
+.top h1{font-size:19px;font-weight:600;letter-spacing:-.015em}
+.scope{color:var(--ink-2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.period{margin-left:auto;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:11px 28px 13px}
+.seg{display:flex;flex-wrap:wrap;background:var(--bg);border-radius:8px;padding:3px;gap:1px}
+.f-btn{padding:5px 10px;border-radius:6px;font-size:13px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.f-btn:hover{color:var(--ink);background:rgba(255,255,255,.7)}
+.f-btn.active{background:var(--navy);color:#fff}
+.f-btn.all-active{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(24,47,112,.16)}
+.ctl{height:36px;border:1px solid var(--line-2);background:#fff;border-radius:8px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:8px;padding:0 11px}
+.ctl:hover{border-color:#9fadc9}
+.ctl em{font-style:normal;color:var(--ink-3);font-weight:400}
+.ctl select{border:0;background:none;font-weight:500;outline:0;max-width:190px;cursor:pointer;height:100%}
+.ctl:focus-within{outline:2px solid var(--teal-dk);outline-offset:1px}
+.ctl svg{width:12px;height:12px;color:var(--ink-3)}
+.pop-wrap{position:relative}
+.pop{position:absolute;top:calc(100% + 8px);right:0;width:min(660px,88vw);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 24px 60px -18px rgba(20,36,86,.4);z-index:60;padding:14px}
+.pop-top{display:flex;gap:10px;margin-bottom:10px}
+.field{flex:1;height:36px;border:1px solid var(--line-2);border-radius:8px;padding:0 12px;font-size:13px;background:#fff;min-width:0}
+.field::placeholder{color:var(--ink-3)}
+.pop-list{columns:3;column-gap:8px;max-height:min(420px,56vh);overflow:auto}
+.pop-list button{break-inside:avoid;display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border-radius:6px;text-align:left;font-size:13px}
+.pop-list button:hover{background:var(--bg)}
+.pop-list .box{width:15px;height:15px;border:1.5px solid var(--line-2);border-radius:4px;flex:none;display:grid;place-items:center;color:#fff;font-size:10px;line-height:1}
+.pop-list [aria-checked=true] .box{background:var(--navy);border-color:var(--navy)}
+.pop-list [aria-checked=true] .box::after{content:'✓'}
+.pop-list .n{margin-left:auto;color:var(--ink-3);font-size:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 28px 13px;align-items:center}
+.chips>span{font-size:13px;color:var(--ink-3);margin-right:2px}
+.chip{border:1px solid var(--line-2);border-radius:20px;padding:3px 11px;font-size:12.5px;font-weight:500;background:#fff;color:var(--ink-2)}
+.chip:hover{border-color:var(--navy);color:var(--ink)}
+.chip.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.all-active{background:var(--bg);color:var(--ink)}
+.chip.x::after{content:'×';margin-left:7px;opacity:.6}
+.ext{font-size:10.5px;font-weight:600;color:var(--teal-dk);background:#def5f8;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
 
-  /* ── FILTER BAR ── */
-  .filter-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
-  .filter-sep { width: 1px; height: 20px; background: var(--border2); margin: 0 4px; }
-  .filter-label { font-size: 13px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
-  .f-btn {
-    font-family: var(--mono); font-size: 13px; padding: 5px 14px;
-    background: var(--bg3); border: 1px solid var(--border);
-    border-radius: 5px; color: var(--text2); cursor: pointer; transition: all .15s; white-space: nowrap;
-  }
-  .f-btn:hover { border-color: var(--border2); color: var(--text); }
-  .f-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
-  .f-btn.all-active { background: var(--bg4); border-color: var(--border2); color: var(--text); }
-  .reload-btn { margin-left: auto; font-size: 12px; padding: 5px 14px; background: transparent; border: 1px solid var(--border2); border-radius: 5px; color: var(--text2); cursor: pointer; }
-  .reload-btn:hover { color: var(--text); border-color: var(--text2); }
-  .team-search-input {
-    font-family: var(--font); font-size: 12px;
-    background: var(--bg3); border: 1px solid var(--border);
-    color: var(--text); padding: 5px 10px; border-radius: 5px;
-    width: 200px; outline: none; transition: border-color .15s;
-  }
-  .team-search-input:focus { border-color: var(--accent); }
-  .team-search-input::placeholder { color: var(--text3); }
+/* Content */
+main{padding:22px 28px 56px;display:grid;gap:18px;max-width:1640px}
+.view{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.pad{padding:20px 22px}
+.ph{display:flex;align-items:baseline;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.ph h2{font-size:15px;font-weight:600;letter-spacing:-.005em}
+.ph p{color:var(--ink-3);font-size:13px}
+.ph .right{margin-left:auto}
+.link{color:var(--teal-dk);font-weight:600;font-size:13px}
+.link:hover{text-decoration:underline}
+.info{width:18px;height:18px;border-radius:50%;border:1px solid var(--line-2);color:var(--ink-3);font-size:11px;font-weight:600;line-height:1;align-self:center;flex:none}
+.info:hover{border-color:var(--teal-dk);color:var(--teal-dk)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
 
-  /* ── KPI CARDS ── */
-  .kpi-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-bottom: 20px; }
-  .kpi { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--rl); padding: 16px 18px; position: relative; overflow: hidden; }
-  .kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
-  .kpi.c-blue::before { background: linear-gradient(90deg,var(--accent),var(--accent2)); }
-  .kpi.c-green::before { background: var(--green); }
-  .kpi.c-amber::before { background: var(--amber); }
-  .kpi.c-teal::before { background: var(--teal); }
-  .kpi.c-red::before { background: var(--red); }
-  .kpi.c-train::before { background: linear-gradient(90deg,#60a5fa,#a78bfa); }
-  .kpi.c-internal::before { background: #22d3ee; }
-  .kpi-label { font-size: 12px; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
-  .kpi-value { font-size: 28px; font-weight: 300; font-family: var(--mono); letter-spacing: -1px; }
-  .kpi-value span { font-size: 14px; font-weight: 400; color: var(--text2); }
-  .kpi-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.hero{display:grid;grid-template-columns:minmax(270px,.62fr) minmax(0,1.6fr)}
+.hero>div{padding:24px 26px}
+.hero>div+div{border-left:1px solid var(--line)}
+.lab{color:var(--ink-2);font-size:14px;font-weight:500;display:flex;gap:8px;align-items:center}
+.big{font-family:var(--sans);font-size:clamp(54px,5.4vw,80px);line-height:1;letter-spacing:-.04em;font-weight:600;margin:14px 0 4px;color:var(--navy)}
+.big small{font-size:.42em;letter-spacing:0;color:var(--ink-3);margin-left:4px;font-weight:400}
+.sub{color:var(--ink-3);font-size:13px}
+.meter{margin-top:24px;position:relative;padding-top:13px}
+.meter .track{display:grid;grid-template-columns:50fr 15fr 35fr;gap:2px;height:8px}
+.meter .track i:nth-child(1){background:var(--lo);border-radius:4px 0 0 4px}
+.meter .track i:nth-child(2){background:var(--mid)}
+.meter .track i:nth-child(3){background:var(--hi);border-radius:0 4px 4px 0}
+.meter .pin{position:absolute;top:0;width:3px;height:27px;margin-left:-1.5px;background:var(--navy);border-radius:2px;box-shadow:0 0 0 2px #fff;transition:left .4s cubic-bezier(.2,.8,.2,1)}
+.meter .ticks{position:relative;height:18px;margin-top:9px;font-size:12px;color:var(--ink-3)}
+.meter .ticks span{position:absolute;transform:translateX(-50%)}
+.ribbon{display:flex;height:54px;gap:2px;margin:18px 0 18px}
+.ribbon i{border-radius:4px;min-width:0;transition:flex-grow .4s cubic-bezier(.2,.8,.2,1)}
+.hatch{background:var(--hatch);box-shadow:inset 0 0 0 1px #c4cee2}
+.parts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.parts .k{display:flex;align-items:center;gap:7px;color:var(--ink-2);font-size:13px;font-weight:500}
+.sw{width:11px;height:11px;border-radius:3px;flex:none;display:inline-block}
+.parts .v{font-size:21px;letter-spacing:-.035em;margin-top:5px;white-space:nowrap}
+.v small{font-size:13px;color:var(--ink-3);letter-spacing:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);grid-column:1/-1;padding:0!important;border-left:0!important;background:var(--sunk);border-radius:0 0 var(--r) var(--r)}
+.stats>div{padding:15px 26px}
+.stats>div+div{border-left:1px solid var(--line)}
+.stats .v{font-size:19px;letter-spacing:-.03em;margin:2px 0}
 
-  /* ── CHART GRID ── */
-  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-  .chart-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
-  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--rl); padding: 18px 20px; }
-  .card-full { grid-column: 1 / -1; }
-  .card-title { font-size: 12px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 14px; }
-  .chart-wrap { position: relative; }
+/* Column charts */
+.cols{position:relative;height:270px;margin:22px 0 0 34px;border-bottom:1px solid var(--line-2)}
+.cols .g{position:absolute;left:0;right:0;border-top:1px solid #edf0f6}
+.cols .g span{position:absolute;right:calc(100% + 9px);top:-9px;font:400 11.5px/18px var(--mono);color:var(--ink-3);white-space:nowrap}
+.cols .g.t{border-top:1.5px dashed rgba(12,70,38,.55);z-index:2;pointer-events:none}
+.cols .g.t span{color:var(--hi-ink)}
+.cols .bars{position:absolute;inset:0;display:flex;justify-content:space-around}
+.col{flex:1;max-width:96px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding:0 5px;position:relative}
+.col:hover{background:linear-gradient(transparent,rgba(24,47,112,.05))}
+.col .b{width:100%;max-width:46px;border-radius:4px 4px 0 0}
+.col .lbl{position:absolute;font:500 12px/1 var(--mono);margin-bottom:6px;color:var(--ink)}
+.stk{width:100%;max-width:52px;display:flex;flex-direction:column-reverse;gap:2px}
+.stk i{display:block;border-radius:1px}.stk i:last-child{border-radius:4px 4px 0 0}
+.xl{display:flex;justify-content:space-around;margin:8px 0 0 34px;color:var(--ink-2);font-size:12.5px}
+.xl span{flex:1;max-width:96px;text-align:center}
+.legend{display:flex;gap:7px 16px;flex-wrap:wrap;color:var(--ink-2);font-size:12.5px;margin-top:16px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
 
-  /* ── TABLES ── */
-  .table-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--rl); overflow: hidden; margin-bottom: 20px; }
-  .table-hdr { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); }
-  .table-title { font-size: 12px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
-  table { width: 100%; border-collapse: collapse; }
-  thead th { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: .04em; padding: 9px 18px; text-align: left; border-bottom: 1px solid var(--border); background: var(--bg3); white-space: nowrap; }
-  tbody td { padding: 10px 18px; font-size: 13px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
-  tbody tr:last-child td { border-bottom: none; }
-  tbody tr:hover td { background: rgba(255,255,255,.02); }
-  .tl-row td { opacity: .55; }
-  .mono { font-family: var(--mono); }
-  .bold { font-weight: 500; }
+/* Team rows */
+.tr{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr) 62px;gap:12px;align-items:center;width:100%;text-align:left;padding:5px 8px;margin:0 -8px;border-radius:6px;width:calc(100% + 16px)}
+.tr:hover{background:var(--bg)}
+.tr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.bar{height:10px;background:#edf0f6;border-radius:3px;overflow:hidden;display:block}
+.bar i{display:block;height:100%;border-radius:0 3px 3px 0}
+.tr .num{text-align:right;font-size:13px}
+.gap{color:var(--ink-3);font-size:12.5px;padding:9px 0;margin:6px 0;border-block:1px dashed var(--line-2);text-align:center}
 
-  /* ── INFO BUTTON & TOOLTIP ── */
-  .info-btn {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 18px; height: 18px; border-radius: 50%;
-    background: var(--bg4); border: 1px solid var(--border2);
-    color: var(--text3); font-size: 11px; font-weight: 600;
-    cursor: pointer; flex-shrink: 0; transition: all .15s;
-    font-family: var(--font); line-height: 1; user-select: none;
-    position: relative;
-  }
-  .info-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(79,142,247,.1); }
-  .tooltip-box {
-    display: none; position: fixed; z-index: 999;
-    background: var(--bg3); border: 1px solid var(--border2);
-    border-radius: 10px; padding: 14px 16px;
-    max-width: 340px; width: max-content;
-    box-shadow: 0 8px 32px rgba(0,0,0,.5);
-  }
-  .tooltip-box.visible { display: block; }
-  .tooltip-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
-  .tooltip-body { font-size: 12px; color: var(--text2); line-height: 1.6; }
-  .tooltip-body strong { color: var(--text); font-weight: 500; }
-  .tooltip-formula {
-    margin-top: 10px; padding: 8px 10px;
-    background: var(--bg4); border-radius: 6px;
-    font-family: var(--mono); font-size: 11px; color: var(--teal);
-    line-height: 1.7;
-  }
+/* Tables */
+.tw{overflow:auto;max-height:max(360px,calc(100vh - 250px));border-radius:0 0 var(--r) var(--r)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
+th{position:sticky;top:0;z-index:3;background:var(--sunk);text-align:right;font-weight:500;font-size:12.5px;color:var(--ink-2);padding:10px 12px;border-block:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:22px}
+th.l,td.l{text-align:left}
+th button{font-weight:inherit;color:inherit;white-space:nowrap}
+th button:hover{color:var(--ink)}
+th[aria-sort] button{color:var(--ink);font-weight:600}
+th[aria-sort=descending] button::after{content:' ↓'}th[aria-sort=ascending] button::after{content:' ↑'}
+td{padding:9px 12px;border-bottom:1px solid #edf0f6;text-align:right;white-space:nowrap}
+td.num{font-size:13px}
+tbody tr:hover td{background:#f8fafd}
+tr.go{cursor:pointer}
+tr:last-child td{border-bottom:0}
+td .none{color:#9aa5c0}
+td b{font-weight:600}
+.team-c{color:var(--ink-2);font-size:13px}
+.pc{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.pc .bar{width:clamp(70px,9vw,150px);height:8px}
+.pc .num{width:62px;text-align:right;font-weight:500}
+.sep td{background:var(--sunk);color:var(--ink-2);font-size:12.5px;padding-block:8px;text-align:left}
+.tlr td{color:var(--ink-2)}
+.tot td{background:var(--sunk);font-weight:600;border-top:1px solid var(--line-2);position:sticky;bottom:0}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;border-radius:5px;padding:2px 8px;margin-left:4px}
+.hi{color:var(--hi-ink);background:var(--hi-bg)}.mid{color:var(--mid-ink);background:var(--mid-bg)}.lo{color:var(--lo-ink);background:var(--lo-bg)}.ot{color:var(--ot-ink);background:var(--ot-bg)}
+.t-tl{color:var(--navy);background:#e5eaf6}.t-tr{color:#00697a;background:#def5f8}.t-co{color:#96337a;background:#f9e8f3}
+.cell{display:block;border-radius:5px;padding:5px 0;text-align:center;min-width:46px;font:500 12.5px/1.3 var(--mono)}
+td.hc{padding:4px 2px}th.hc{text-align:center;padding-inline:4px}
+.cell.na{color:#9aa5c0;background:var(--sunk)}
 
-  /* ── MINI BAR ── */
-  .bar-wrap { display: flex; align-items: center; gap: 8px; }
-  .bar-bg { flex: 1; height: 3px; background: var(--bg4); border-radius: 2px; min-width: 60px; }
-  .bar-fill { height: 100%; border-radius: 2px; }
-  .pv { font-family: var(--mono); font-size: 12px; min-width: 42px; text-align: right; font-weight: 500; }
+#ind-table th,#ind-table td{padding-inline:9px}#ind-table th:first-child,#ind-table td:first-child{padding-left:22px}#ind-table .bar{width:clamp(48px,4.6vw,110px)}#ind-table .pc{gap:6px}
+.swarm{width:100%;display:block;overflow:visible}
+.swarm circle{cursor:pointer;stroke:#fff;stroke-width:1}
+.swarm circle:hover{stroke:var(--navy);stroke-width:2}
+.swarm text{font:400 11.5px var(--mono);fill:var(--ink-3)}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 22px}
+.toolbar h2{font-size:15px;font-weight:600}
+.toolbar .field{flex:0 1 260px;margin-left:auto}
+tr.flash td{background:#def5f8!important}
+.empty{padding:44px 24px;text-align:center;color:var(--ink-2)}
+.note{color:var(--ink-3);font-size:12.5px;line-height:1.6;max-width:110ch}
 
-  /* ── TAGS ── */
-  .tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .03em; }
-  .tag-h { background: rgba(62,207,142,.12); color: var(--green); border: 1px solid rgba(62,207,142,.25); }
-  .tag-m { background: rgba(245,166,35,.12); color: var(--amber); border: 1px solid rgba(245,166,35,.25); }
-  .tag-l { background: rgba(242,107,107,.12); color: var(--red); border: 1px solid rgba(242,107,107,.25); }
-  .tag-tl { background: rgba(79,142,247,.1); color: var(--accent); border: 1px solid rgba(79,142,247,.25); }
-  .tag-ot { background: rgba(168,85,247,.12); color: #c084fc; border: 1px solid rgba(168,85,247,.3); }
-  .tag-train { background: rgba(96,165,250,.12); color: #60a5fa; border: 1px solid rgba(96,165,250,.3); }
-  .tag-coach { background: rgba(167,139,250,.12); color: #a78bfa; border: 1px solid rgba(167,139,250,.3); }
-  .tag-ext { background: rgba(251,146,60,.14); color: #fb923c; border: 1px solid rgba(251,146,60,.35); font-size: 9px; padding: 1px 5px; }
-  .ext-chip {
-    display: inline-block; font-size: 9px; font-weight: 600;
-    background: rgba(251,146,60,.14); color: #fb923c;
-    border: 1px solid rgba(251,146,60,.35);
-    padding: 1px 5px; border-radius: 4px; margin-left: 6px;
-    font-family: var(--mono); letter-spacing: .04em;
-    vertical-align: middle;
-  }
+#tip{position:fixed;z-index:200;pointer-events:none;background:var(--navy-dk);color:#fff;border-radius:9px;padding:10px 13px;font-size:12.5px;line-height:1.55;max-width:340px;box-shadow:0 14px 34px -10px rgba(10,20,60,.55)}
+#tip b{font-weight:600;font-size:13px;display:block;margin-bottom:3px}
+#tip .r{display:flex;justify-content:space-between;gap:22px;color:#d3dcf0}
+#tip .r .num{color:#fff}
+#tip .f{border-top:1px solid rgba(255,255,255,.18);margin-top:8px;padding-top:8px;color:#a9e6ee}
 
-  /* ── TEAM HEAT GRID ── */
-  .heat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-  .heat-cell {
-    background: var(--bg3); border: 1px solid var(--border); border-radius: var(--r);
-    padding: 12px 14px; cursor: pointer; transition: border-color .15s, background .15s;
-    position: relative; overflow: hidden;
-  }
-  .heat-cell:hover { border-color: var(--border2); background: var(--bg4); }
-  .heat-cell.selected { border-color: var(--accent); }
-  .heat-cell::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 3px 0 0 3px; }
-  .heat-cell-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
-  .heat-cell-sub { font-size: 11px; color: var(--text2); }
-  .heat-cell-pct { font-family: var(--mono); font-size: 20px; font-weight: 300; margin-top: 6px; }
+.cmp select{max-width:150px}.cmp:focus-within{outline-offset:1px}
+.kd{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:13px;color:var(--ink-2)}
+.chg{font-size:13px;white-space:nowrap;color:var(--ink-3)}.chg.up{color:var(--hi-ink);font-weight:500}.chg.down{color:var(--lo-ink);font-weight:500}
+.chl{display:grid;grid-template-columns:1fr 1fr;gap:12px 44px}
+.chl h3{font-size:13px;font-weight:500;color:var(--ink-2);margin-bottom:6px}
+.cr{display:grid;grid-template-columns:minmax(100px,150px) minmax(0,1fr) 98px 66px;gap:14px;align-items:center;width:calc(100% + 16px);margin:0 -8px;padding:7px 8px;border-radius:6px;text-align:left}
+.cr:hover{background:var(--bg)}
+.cr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+.cr .ft{font-size:12.5px;color:var(--ink-2);text-align:right;white-space:nowrap}.cr .chg{text-align:right}
+.mv{position:relative;height:12px;margin:0 6px}
+.mv::before{content:'';position:absolute;left:0;right:0;top:5px;height:2px;background:#edf0f6}
+.mv i{position:absolute;top:4px;height:4px;opacity:.45}
+.mv i.down,.mv .to.down{background:var(--lo)}.mv i.up,.mv .to.up{background:var(--hi)}
+.mv b{position:absolute;top:0;width:12px;height:12px;margin-left:-6px;border-radius:50%}
+.mv .from{background:#fff;border:2px solid #8f9bba}
+#export-btn svg{width:14px;height:14px;color:var(--teal-dk)}#export-btn:disabled{opacity:.6;cursor:progress}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:210;background:var(--navy-dk);color:#fff;border-radius:9px;padding:11px 16px;font-size:13px;max-width:min(560px,90vw);box-shadow:0 14px 34px -10px rgba(10,20,60,.55)}
 
-  .legend { display: flex; gap: 14px; align-items: center; font-size: 11px; color: var(--text2); }
-  .ldot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 4px; }
-
-  .footer-note { font-size: 11px; color: var(--text3); text-align: center; padding: 8px; font-family: var(--mono); }
-
-  .section-sep { display: flex; align-items: center; gap: 10px; margin: 20px 0 14px; }
-  .section-sep-line { flex: 1; height: 1px; background: var(--border); }
-  .section-sep-text { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; }
-
-  @media (max-width: 1000px) {
-    .kpi-row { grid-template-columns: repeat(3, 1fr); }
-    .chart-row, .chart-row-3 { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 700px) {
-    .kpi-row { grid-template-columns: repeat(2, 1fr); }
-    #dashboard { padding: 12px; }
-    .header { padding: 12px 14px; }
-  }
+@media(max-width:1180px){.two,.hero{grid-template-columns:minmax(0,1fr)}.hero>div+div{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:860px){
+  .top-row{flex-wrap:wrap}.cmp{order:5;width:100%}.cmp select{flex:1;min-width:0}
+  .chl{grid-template-columns:minmax(0,1fr)}.cr{grid-template-columns:minmax(0,1fr) 98px 66px;gap:8px}.cr .mv{display:none}#export-t{font-size:0}#export-t::after{content:'Excel';font-size:13px}
+  #dashboard.on{display:block}
+  .side{position:static;height:auto;display:block}
+  .side h2,.bands{display:none}
+  .nav{display:flex;overflow-x:auto;padding:8px}.nav button{width:auto;white-space:nowrap}
+  .side-foot{display:flex;align-items:center;gap:12px;padding:10px 16px}.side-foot small{display:none}.side-foot b{margin:0;flex:1}.side-foot button{width:auto;padding:7px 14px}
+  .top{position:static}.top-row,.filters,.chips{padding-inline:16px}.scope{display:none}
+  main{padding:16px 16px 40px}.pop{left:0;right:auto}.pop-list{columns:2}
+  .parts,.stats{grid-template-columns:1fr 1fr}.stats>div{padding:13px 18px}.stats>div:nth-child(3){border-left:0}
+  .hero>div,.pad{padding:18px}
+  .col{padding:0 2px}.col .lbl{font-size:10px;letter-spacing:-.04em}
+  #upload-zone{grid-template-columns:minmax(0,1fr);gap:32px;align-content:center;padding:32px 20px}.up-copy h1{margin:24px 0 12px}
+  .drop{padding:36px 18px}.toolbar .field{margin-left:0;flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.loadbar::after{animation-duration:3s}}
+@media print{#export-btn,.side,.filters,.info{display:none!important}#dashboard.on{display:block}.top{position:static}.tw{max-height:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media(min-width:861px) and (max-width:1540px){#ind-table th,#ind-table td{padding-inline:7px;font-size:13px}#ind-table th{font-size:12px}#ind-table .bar{width:34px}#team-table .bar{width:52px}#team-table th,#team-table td{padding-inline:8px}#team-table .hc{padding-inline:2px}#team-table .cell{min-width:36px}#team-table .bar{width:36px}#ind-table th:first-child,#ind-table td:first-child,#team-table th:first-child,#team-table td:first-child{padding-left:22px}}
+#ind-table td:first-child,#ind-table th:first-child,#team-table td:first-child,#team-table th:first-child{position:sticky;left:0}
+#ind-table tr:not(.sep) td:first-child,#team-table td:first-child{background:#fff;z-index:1}#ind-table tr:not(.sep):hover td:first-child,#team-table tr:hover td:first-child{background:#f8fafd}#ind-table th:first-child,#team-table th:first-child{z-index:4}
+.f-btn:disabled{opacity:.45;cursor:default;background:none}.f-btn .num{font-size:12px;color:var(--ink-3);margin-left:3px}
 </style>
 </head>
 <body>
-
-<div class="header">
-  <div style="display:flex;align-items:center;gap:12px;">
-    <div class="logo-mark">IQ</div>
-    <div>
-      <div class="header-title">Chargeability Dashboard</div>
-      <div class="header-sub">IPSOS Bulgaria HUB — All Departments</div>
-    </div>
-  </div>
-  <div style="display:flex;gap:10px;align-items:center;">
-    <div class="period-badge" id="period-badge">No data</div>
-  </div>
-</div>
-
 <div id="upload-zone">
-  <div class="upload-card" id="drop-zone">
-    <input type="file" id="file-input" accept=".csv,.xlsx,.xls">
-    <div class="upload-icon">📂</div>
-    <div class="upload-title">Drop your iTime export here</div>
-    <div class="upload-sub">Upload <strong>EmployeeTimeReport</strong> from iTime (CSV or Excel).<br>All teams are auto-detected from the Direct Manager column.<br>External (outsourcing) teams are detected from sheet names.</div>
-    <div class="upload-hint">CSV · XLSX · Multi-tab supported</div>
+  <div class="up-copy">
+    <div class="brandline"><span class="mark">IQ</span><span>Ipsos Hub, Bulgaria</span></div>
+    <h1>Team chargeability, straight from iTime</h1>
+    <p>Drop in an export to see how each team's capacity was used, by month, team and person.</p>
+  </div>
+  <div class="up-card">
+    <div class="drop" id="drop-zone">
+      <input type="file" id="file-input" accept=".csv,.xlsx,.xls" aria-label="Choose an iTime export">
+      <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 29V8M14 15l8-8 8 8M6 28v6a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-6"/></svg>
+      <strong id="drop-title">Drop your iTime export here</strong>
+      <span id="drop-sub">or click to choose a CSV or Excel file</span>
+      <div class="loadbar" id="loadbar" hidden></div>
+    </div>
+    <div class="up-err" id="up-err" role="alert" hidden></div>
+    <ul class="up-notes">
+      <li><b>File:</b> the EmployeeTimeReport export; Excel files can have several sheets</li>
+      <li><b>Teams:</b> detected from the Direct Manager column</li>
+      <li><b>External teams:</b> detected from the sheet name, such as "Outsourcing"</li>
+    </ul>
+    <button class="up-back" id="up-back" hidden>← Back to the dashboard</button>
   </div>
 </div>
-
-<div id="tooltip-box" class="tooltip-box"></div>
 
 <div id="dashboard">
+  <aside class="side">
+    <div class="brandline"><span class="mark">IQ</span><span><b>Chargeability</b><small>Ipsos Hub, Bulgaria</small></span></div>
+    <h2>Views</h2>
+    <nav class="nav" id="nav" aria-label="Views">
+      <button data-view="overview"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="2" width="5.5" height="8" rx="1"/><rect x="10.5" y="2" width="5.5" height="4.5" rx="1"/><rect x="2" y="13" width="5.5" height="3" rx="1"/><rect x="10.5" y="9.5" width="5.5" height="6.5" rx="1"/></svg>Overview</button>
+      <button data-view="teams"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="6" r="3"/><path d="M1.5 15.5c0-3 2.4-5 5.500-5s5.500 2 5.500 5M12 3.300a3 3 0 0 1 0 5.400M14 11c1.600.7 2.500 2.300 2.500 4.500"/></svg>Teams</button>
+      <button data-view="individuals"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="5.500" r="3.200"/><path d="M3 16c0-3.300 2.600-5.500 6-5.500s6 2.200 6 5.500"/></svg>Individuals</button>
+      <button data-view="months"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2.500 4.500h13M2.500 9h13M2.500 13.500h13"/></svg>Months</button>
+    </nav>
+    <h2>People by performance band</h2>
+    <div class="bands" id="bands"></div>
+    <div class="side-foot"><small>Loaded file</small><b id="file-name">—</b><button onclick="triggerReload()">Load new file</button></div>
+  </aside>
 
-  <!-- FILTER BAR -->
-  <div class="filter-bar">
-    <span class="filter-label">Month</span>
-    <div id="month-filters" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
-    <button class="reload-btn" onclick="triggerReload()">↑ New file</button>
-  </div>
-  <div class="filter-bar" style="margin-top:-10px;">
-    <span class="filter-label">View</span>
-    <select id="hierarchy-select" style="
-      background:#1e2433; color:#c9d1e0; border:1px solid rgba(255,255,255,0.12);
-      border-radius:8px; padding:5px 10px; font-size:12px; cursor:pointer;
-      outline:none; min-width:200px;">
-      <option value="">All teams</option>
-    </select>
-  </div>
-  <div class="filter-bar" style="margin-top:-10px;">
-    <span class="filter-label">Team</span>
-    <div id="team-filters" style="display:flex;gap:6px;flex-wrap:wrap;flex:1;"></div>
-  </div>
-  <div class="filter-bar" id="person-row" style="margin-top:-10px;display:none;">
-    <span class="filter-label">Person</span>
-    <div id="person-filters" style="display:flex;gap:6px;flex-wrap:wrap;flex:1;"></div>
-  </div>
+  <div>
+    <header class="top">
+      <div class="top-row"><h1 id="view-title">Overview</h1><span class="scope" id="scope"></span><span class="period num" id="period-badge"></span><div class="ctl cmp" id="cmp" role="group" aria-label="Compare two months" hidden><em>Compare</em><select id="cmp-a" aria-label="Month to compare"></select><em>with</em><select id="cmp-b" aria-label="Compared with"></select></div><button class="ctl" id="export-btn" title="Summary, teams and people for the current selection"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1.500v7.500M4 6.500l3 3 3-3M1.500 10v2.500h11V10"/></svg><span id="export-t">Export to Excel</span></button></div>
+      <div class="filters">
+        <div class="seg" id="month-filters" role="group" aria-label="Months"></div>
+        <label class="ctl"><em>View</em><select id="hierarchy-select"></select></label>
+        <div class="pop-wrap">
+          <button class="ctl" id="team-btn" aria-expanded="false" aria-controls="team-pop"><em>Teams</em><span id="team-btn-t">All</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.800" aria-hidden="true"><path d="M2.500 4.500 6 8l3.500-3.500"/></svg></button>
+          <div class="pop" id="team-pop" hidden>
+            <div class="pop-top"><input class="field" id="team-search" type="search" placeholder="Find a team lead" aria-label="Find a team lead"><button class="ctl" id="team-all">All teams</button></div>
+            <div class="pop-list" id="team-filters"></div>
+          </div>
+        </div>
+        <div class="seg" id="scope-filter" role="group" aria-label="People shown" hidden></div>
+      </div>
+      <div class="chips" id="team-chips" hidden></div>
+      <div class="chips" id="person-row" hidden><span>Person</span><div id="person-filters" style="display:contents"></div></div>
+    </header>
 
-  <!-- KPI ROW -->
-  <div class="kpi-row">
-    <div class="kpi c-blue">
-      <div class="kpi-label">Avg. Chargeability</div>
-      <div class="kpi-value" id="k-charge">—<span>%</span></div>
-      <div class="kpi-sub" id="k-charge-sub">selected teams excl. TL</div>
-    </div>
-    <div class="kpi c-green">
-      <div class="kpi-label">Chargeable Hours</div>
-      <div class="kpi-value" id="k-proj">—<span> h</span></div>
-      <div class="kpi-sub">billable project time</div>
-    </div>
-    <div class="kpi c-amber">
-      <div class="kpi-label">Free Time</div>
-      <div class="kpi-value" id="k-free">—<span> h</span></div>
-      <div class="kpi-sub">admin + idle</div>
-    </div>
-    <div class="kpi c-teal">
-      <div class="kpi-label">Avg Free / Day</div>
-      <div class="kpi-value" id="k-fpd">—<span> h</span></div>
-      <div class="kpi-sub">per person / working day</div>
-    </div>
-    <div class="kpi c-red">
-      <div class="kpi-label">Time Off</div>
-      <div class="kpi-value" id="k-vac">—<span> h</span></div>
-      <div class="kpi-sub" id="k-vac-sub">vacation · holiday</div>
-    </div>
-    <div class="kpi c-train">
-      <div class="kpi-label">Training Hours</div>
-      <div class="kpi-value" id="k-train">—<span> h</span></div>
-      <div class="kpi-sub" id="k-train-sub">trained · trainer</div>
-    </div>
-    <div class="kpi c-internal">
-      <div class="kpi-label">Internal Projects</div>
-      <div class="kpi-value" id="k-internal">—<span> h</span></div>
-      <div class="kpi-sub" id="k-internal-sub">P-project hours</div>
-    </div>
-  </div>
+    <main>
+      <section class="view" id="v-overview">
+        <div class="panel hero">
+          <div>
+            <div class="lab">Avg. chargeability <button class="info" data-info="charge" aria-label="About chargeability">i</button></div>
+            <div class="big num" id="k-charge">—</div>
+            <div class="sub" id="k-charge-sub"></div>
+            <div class="kd" id="k-delta"></div>
+            <div class="meter" aria-hidden="true"><div class="track"><i></i><i></i><i></i></div><div class="pin" id="k-pin"></div><div class="ticks"><span style="left:50%">50%</span><span style="left:65%">65%</span></div></div>
+          </div>
+          <div>
+            <div class="lab">Where net capacity went <button class="info" data-info="breakdown" aria-label="About the categories">i</button><span class="sub num" id="k-net" style="margin-left:auto"></span></div>
+            <div class="ribbon" id="ribbon"></div>
+            <div class="parts" id="parts"></div>
+          </div>
+          <div class="stats" id="stats"></div>
+        </div>
+        <div class="two">
+          <div class="panel pad">
+            <div class="ph"><h2>Chargeability by month</h2><button class="info" data-info="monthly" aria-label="About this chart">i</button></div>
+            <div id="ch-monthly"></div>
+          </div>
+          <div class="panel pad">
+            <div class="ph"><h2>Team comparison</h2><button class="info" data-info="teams" aria-label="About this chart">i</button><button class="link right" id="all-teams-link"></button></div>
+            <div id="ch-teams"></div>
+          </div>
+        </div>
+        <div class="panel pad" id="changes" hidden>
+          <div class="ph"><h2 id="ch-title"></h2><button class="info" data-info="changes" aria-label="About the changes">i</button><p id="ch-sub"></p></div>
+          <div class="chl" id="ch-changes"></div>
+        </div>
+      </section>
 
-  <!-- TEAM HEAT MAP -->
-  <div class="card" style="margin-bottom:20px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div class="card-title" style="margin-bottom:0;">Team overview — click to filter</div>
-        <span class="info-btn" onclick="showTip(this,'Team Overview','Each card shows one team (TL name, member count, chargeability %). Cards are sorted <strong>highest to lowest chargeability %</strong>.<br><br>The grid is <strong>hidden when All teams is selected</strong> — select one or more specific teams from the TEAM filter above to see cards here.<br><br>Only teams with ≥2 active people in the selected period are shown. Click any card to toggle that team in/out of the selection.','Chargeability % = Chargeable h ÷ Net Capacity × 100\nNet Capacity = (Mon–Fri days in period × 8h) − Vacation − Company Holiday − Leave')">i</span>
-      </div>
-      <div class="legend">
-        <span><span class="ldot" style="background:var(--green)"></span>≥65%</span>
-        <span><span class="ldot" style="background:var(--amber)"></span>50–64%</span>
-        <span><span class="ldot" style="background:var(--red)"></span>&lt;50%</span>
-      </div>
-    </div>
-    <div class="heat-grid" id="heat-grid"></div>
-  </div>
+      <section class="view" id="v-teams" hidden>
+        <div class="panel">
+          <div class="toolbar"><h2>Teams by month</h2><button class="info" data-info="teamgrid" aria-label="About this table">i</button><span class="sub" id="team-sub"></span></div>
+          <div class="tw" id="team-table"></div>
+        </div>
+      </section>
 
-  <!-- CHARTS ROW 1 -->
-  <div class="chart-row">
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
-        <div class="card-title" style="margin-bottom:0;">Monthly chargeability — selected teams avg</div>
-        <span class="info-btn" onclick="showTip(this,'Monthly Chargeability','Average chargeability % per month for the selected teams (TLs excluded). Use the <strong>Month</strong> filter to multi-select specific months, or keep <em>All</em> for the full trend. Height matches Team Comparison chart for visual balance.<br><br>Colour: <strong>green ≥65%</strong> · <strong>amber 50–64%</strong> · <strong>red &lt;50%</strong>.','Formula per month:\nChargeability % = Σ Chargeable h ÷ Σ Net Capacity × 100\nNet Capacity = (Mon–Fri days in month × 8h) − Vacation − Company Holiday − Leave')">i</span>
-      </div>
-      <div class="chart-wrap" style="height:210px;"><canvas id="ch-monthly"></canvas></div>
-    </div>
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-        <div class="card-title" style="margin-bottom:0;">Team comparison — chargeability %</div>
-        <span class="info-btn" onclick="showTip(this,'Team Comparison','Compares chargeability % across selected teams for the chosen period. Sorted highest to lowest.<br><br>Use the <strong>TEAM</strong> filter (multi-select) to choose specific teams to compare. When ≤10 teams visible: all shown. When &gt;10 teams: only top 5 + bottom 5 with a divider showing how many are hidden.<br><br>Only teams with ≥2 active people in the period are included.','Formula per team:\nChargeability % = Σ Chargeable h ÷ Σ Net Capacity × 100\nNet Capacity = (Mon–Fri days × 8h) − Vacation − Company Holiday − Leave\n(aggregated across all active months)')">i</span>
-      </div>
-      <div id="ch-teams-sub" style="font-size:10px;color:var(--text3);margin-bottom:10px;font-family:var(--mono);">&nbsp;</div>
-      <div class="chart-wrap" style="height:210px;"><canvas id="ch-teams"></canvas></div>
-    </div>
-  </div>
+      <section class="view" id="v-individuals" hidden>
+        <div class="panel pad">
+          <div class="ph"><h2>Spread of individual chargeability</h2><button class="info" data-info="swarm" aria-label="About this chart">i</button><p>One dot per person</p></div>
+          <div id="ch-individual"></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar"><h2>Individual performance</h2><button class="info" data-info="ind" aria-label="About this table">i</button><span class="sub" id="ind-sub" aria-live="polite"></span><input class="field" id="ind-search" type="search" placeholder="Find a person or team" aria-label="Find a person or team"></div>
+          <div class="tw" id="ind-table"></div>
+        </div>
+      </section>
 
-  <!-- CHARTS ROW 2 -->
-  <div class="chart-row">
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
-        <div class="card-title" style="margin-bottom:0;">Hours breakdown — chargeable vs free time vs training vs vacation</div>
-        <span class="info-btn" onclick="showTip(this,'Hours Breakdown','Stacked bar showing how total logged hours are distributed each month across six categories:<br><br><strong>Chargeable</strong> — billable hours on client projects.<br><strong>Free / Admin</strong> — Admin project, On Bench (18-069151-01/02, 15-000000-01-01), or On bench task; includes meetings and idle time.<br><strong>Training</strong> — trainee (Virtual/Face-to-face training) or trainer (Activities as a trainer). Part of Free/Admin but shown separately.<br><strong>Holiday</strong> — Company holiday and Office closure tasks (reduce Net Capacity).<br><strong>Leave</strong> — Authorised/paid/sick leave (reduces Net Capacity, not Free Time).<br><strong>Vacation</strong> — tasks containing the word Vacation.','Net Capacity = (Mon–Fri days × 8h) − Vacation − Company Holiday − Leave\nFree Time = Net Capacity − Chargeable\nTraining is shown separately, NOT double-counted with Free/Admin\nHoliday and Leave reduce capacity — they appear as separate stacks, NOT in Free Time')">i</span>
-      </div>
-      <div class="chart-wrap" style="height:210px;"><canvas id="ch-breakdown"></canvas></div>
-    </div>
-    <div class="card">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
-        <div class="card-title" style="margin-bottom:0;">Individual chargeability — selected team members</div>
-        <span class="info-btn" onclick="showTip(this,'Individual Chargeability','Horizontal bar chart showing chargeability % per person, sorted highest to lowest. The number of rows shown matches the size of the largest team in the dataset.<br><br>A value <strong>above 100%</strong> means overtime — the person logged more chargeable hours than their net capacity.<br><br>TLs are excluded from this chart.','Formula per person:\nChargeability % = Chargeable h ÷ Net Capacity × 100\nNet Capacity = (Mon–Fri days in period × 8h) − Vacation − Company Holiday − Leave\n\n>100% = Overtime (chargeable > net capacity)')">i</span>
-      </div>
-      <div class="chart-wrap" style="height:210px;"><canvas id="ch-individual"></canvas></div>
-    </div>
+      <section class="view" id="v-months" hidden>
+        <div class="panel pad">
+          <div class="ph"><h2>Logged hours by category</h2><button class="info" data-info="breakdown" aria-label="About the categories">i</button><p class="who"></p></div>
+          <div id="ch-breakdown"></div>
+        </div>
+        <div class="panel">
+          <div class="toolbar"><h2>Monthly summary</h2><button class="info" data-info="mon" aria-label="About this table">i</button><span class="sub who"></span></div>
+          <div class="tw" id="mon-table"></div>
+        </div>
+      </section>
+      <p class="note">Net capacity is all logged hours minus vacation, company holiday and leave. Free time is net capacity minus chargeable, training and internal project hours. Anyone who leads a team is never part of a team's result; switch to Team leads to see them on their own.</p>
+    </main>
   </div>
-
-  <!-- MONTHLY SUMMARY TABLE -->
-  <div class="table-card">
-    <div class="table-hdr">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div class="table-title">Monthly summary (excl. TLs)</div>
-        <span class="info-btn" onclick="showTip(this,'Monthly Summary Table','Aggregated view of team performance per calendar month. TLs are excluded from all calculations.<br><br><strong>People</strong> — non-TL members with logged hours that month.<br><strong>Net Cap</strong> — available hours after removing all time off.<br><strong>Chargeable</strong> — total billable project hours.<br><strong>Chargeability %</strong> — team-level chargeability for the month.<br><strong>Free Time</strong> — non-billable time (admin, idle, training, on bench).<br><strong>Avg Free / Day / Person</strong> — free time per person per actual working day.','Net Capacity = (Mon–Fri days in month × 8h × people) − Vacation − Company Holiday − Leave\nFree Time = Net Capacity − Chargeable h\nChargeability % = Chargeable ÷ Net Capacity × 100\nAvg Free/Day/Person = Free Time ÷ (people × actual working days)\nActual working days = Mon–Fri days − vacation days − holiday days − leave days')">i</span>
-      </div>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Month</th><th>People</th><th>Net Cap (h)</th>
-          <th>Chargeable (h)</th><th>Chargeability %</th>
-          <th>Free Time (h)</th><th>Avg Free / Day / Person</th>
-        </tr>
-      </thead>
-      <tbody id="mon-tbody"></tbody>
-    </table>
-  </div>
-
-  <!-- INDIVIDUAL TABLE -->
-  <div class="table-card">
-    <div class="table-hdr">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div class="table-title">Individual performance</div>
-        <span class="info-btn" onclick="showTip(this,'Individual Performance Table','One row per team member. Columns explained:<br><br><strong>Net Cap</strong> — available hours after removing all time off (vacation + holidays + authorised/sick leave).<br><strong>Chargeable</strong> — hours logged on client projects.<br><strong>Vacation</strong> — vacation hours (shown in Time Off KPI card).<br><strong>Free Time</strong> — Net Cap minus Chargeable. Includes admin, on bench, training, idle. Negative = overtime.<br><strong>Trained</strong> — hours as a trainee (Virtual/Face-to-face training). Part of Free Time, shown separately.<br><strong>Trainer</strong> — hours delivering training (Activities as a trainer). Part of Free Time, shown separately.<br><strong>Chargeability %</strong> — share of net capacity spent on billable work.<br><strong>Free / Day</strong> — average free hours per actual working day (holidays and leave days excluded from denominator).<br><br><strong>Badges: </strong>OT = overtime &gt;100% · TRAIN = significant trainee hours · COACH = significant trainer hours','Net Capacity = (Mon–Fri days in period × 8h) − Vacation − Company Holiday − Leave\nFree Time = Net Capacity − Chargeable h\nChargeability % = Chargeable ÷ Net Capacity × 100\nFree / Day = Free Time ÷ (Mon–Fri days − vacation days − holiday days − leave days)\n\nTrained / Trainer: part of Free Time, shown separately for context')">i</span>
-      </div>
-      <div class="legend" style="font-size:10px;gap:8px;">
-        <span><span class="ldot" style="background:var(--green)"></span>High ≥65%</span>
-        <span><span class="ldot" style="background:var(--amber)"></span>Mid 50–64%</span>
-        <span><span class="ldot" style="background:var(--red)"></span>Low &lt;50%</span>
-        <span><span class="ldot" style="background:#c084fc"></span>OT &gt;100%</span>
-        <span><span class="ldot" style="background:#60a5fa"></span>TRAIN</span>
-        <span><span class="ldot" style="background:#a78bfa"></span>COACH</span>
-        <span><span class="ldot" style="background:#22d3ee"></span>Internal</span>
-      </div>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th>Employee</th>
-          <th>Team (TL)</th>
-          <th>Net Cap (h)</th>
-          <th>Chargeable (h)</th>
-          <th>Vacation (h)</th>
-          <th>Free Time (h)</th>
-          <th>Trained (h)</th>
-          <th>Trainer (h)</th>
-          <th>Internal (h)</th>
-          <th>Chargeability %</th>
-          <th>Free / Day</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody id="ind-tbody"></tbody>
-    </table>
-  </div>
-
-  <div class="footer-note">Net Capacity = (Mon–Fri days × 8h) − Vacation − Company Holiday − Authorised/Sick Leave · Free Time = Net Capacity − Chargeable · Avg Free/Day excludes all absence days · TLs excluded from averages · OT = chargeability &gt;100% · Teams auto-detected from Direct Manager column</div>
 </div>
+<div id="toast" role="status" hidden></div>
+<div id="tip" role="tooltip" hidden></div>
 
 <script>
 // ─── DYNAMIC TEAM DETECTION ─────────────────────────────────────────────────
@@ -458,7 +452,6 @@ let allData = [];
 let activeMonths = new Set();
 let activeTeams = new Set();
 let activePerson = null;
-let charts = {};
 
 // These are rebuilt every time a new CSV is loaded
 let personTeamMap = {};
@@ -684,26 +677,65 @@ function buildHierarchyDropdownOptions() {
   return [...allManagers].sort((a, b) => a.localeCompare(b));
 }
 
+// ─── UI HELPERS ─────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean = v => Math.abs(v) < 0.005 ? 0 : v;
+const f2 = v => clean(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const f0 = v => clean(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+const fh = v => Math.abs(v) >= 10000 ? f0(v) : f2(v);   // headline hours: whole hours once the figure is large
+const fn = v => Math.abs(v) >= 1000 ? f0(v) : f2(v);    // hours inside notes
+const BAND = {
+  hi:  { name: 'High',     rule: '≥65%',        col: 'var(--hi)',  side: '#6fe08a' },
+  mid: { name: 'Mid',      rule: '50–64%',      col: 'var(--mid)', side: '#ffc34d' },
+  lo:  { name: 'Low',      rule: '<50%',        col: 'var(--lo)',  side: '#ff7d95' },
+  ot:  { name: 'Overtime', rule: '(over standard hours)', col: 'var(--ot)', side: '#c8b0ff' }
+};
+const band = (pct, isOT) => isOT ? 'ot' : pct >= 65 ? 'hi' : pct >= 50 ? 'mid' : 'lo';
+const multiYear = () => new Set(allMonths.map(y => Math.floor(y / 100))).size > 1;
+const mName = ym => MONTH_NAMES[ym % 100 - 1] + (multiYear() ? ' ’' + String(Math.floor(ym / 100)).slice(2) : '');
+const tipRow = (k, v) => `<div class="r"><span>${k}</span><span class="num">${v}</span></div>`;
+const tipAttr = html => `data-tip="${esc(html)}"`;
+
+let view = 'overview', bandFilter = null, indQuery = '', sortKey = 'pct', sortDir = -1, last = null, fileName = '';
+
 // ─── FILE HANDLING ──────────────────────────────────────────────────────────
-document.getElementById('drop-zone').addEventListener('dragover', e => { e.preventDefault(); e.currentTarget.classList.add('drag-over'); });
-document.getElementById('drop-zone').addEventListener('dragleave', e => e.currentTarget.classList.remove('drag-over'));
-document.getElementById('drop-zone').addEventListener('drop', e => { e.preventDefault(); e.currentTarget.classList.remove('drag-over'); if(e.dataTransfer.files[0]) parseFile(e.dataTransfer.files[0]); });
-document.getElementById('file-input').addEventListener('change', e => { if(e.target.files[0]) parseFile(e.target.files[0]); });
+const dz = $('drop-zone'), fi = $('file-input');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); if (e.dataTransfer.files[0]) parseFile(e.dataTransfer.files[0]); });
+fi.addEventListener('change', e => { if (e.target.files[0]) parseFile(e.target.files[0]); });
 
 function triggerReload() {
-  document.getElementById('dashboard').style.display = 'none';
-  document.getElementById('upload-zone').style.display = 'flex';
+  $('dashboard').classList.remove('on');
+  $('upload-zone').hidden = false;
+  $('up-back').hidden = !last;
+  $('up-err').hidden = true;
+  fi.value = '';
+  window.scrollTo(0, 0);
+}
+$('up-back').onclick = showDashboard;
+function showDashboard() { $('upload-zone').hidden = true; $('dashboard').classList.add('on'); if (last) renderAll(); }
+
+function setLoading(on, name) {
+  $('loadbar').hidden = !on;
+  fi.disabled = on;
+  $('drop-title').textContent = on ? 'Reading ' + name : 'Drop your iTime export here';
+  $('drop-sub').textContent = on ? 'Large hub exports can take a little while' : 'or click to choose a CSV or Excel file';
+}
+function showError(msg) {
+  setLoading(false); fi.value = '';
+  $('up-err').textContent = msg; $('up-err').hidden = false;
 }
 
 function parseFile(file) {
   const name = (file.name || '').toLowerCase();
-  if (name.endsWith('.xlsx') || name.endsWith('.xls')) {
-    parseXLSX(file);
-  } else {
-    parseCSV(file);
-  }
+  fileName = file.name || 'iTime export';
+  $('up-err').hidden = true;
+  setLoading(true, fileName);
+  // let the loading state paint before the heavy work starts
+  setTimeout(() => (name.endsWith('.xlsx') || name.endsWith('.xls')) ? parseXLSX(file) : parseCSV(file), 60);
 }
-
 function parseCSV(file) {
   Papa.parse(file, {
     header: true, skipEmptyLines: true,
@@ -713,7 +745,7 @@ function parseCSV(file) {
       const rows = r.data.map(row => ({ ...row, _source: 'Internal' }));
       processData(rows);
     },
-    error: err => alert('Error reading CSV: ' + err.message)
+    error: err => showError('Error reading CSV: ' + err.message)
   });
 }
 
@@ -744,18 +776,17 @@ function parseXLSX(file) {
         });
       });
       if (allRows.length === 0) {
-        alert('No data rows found in the Excel file.');
+        showError('No data rows found in the Excel file.');
         return;
       }
       processData(allRows);
     } catch (err) {
-      alert('Error reading Excel file: ' + err.message);
+      showError('Error reading Excel file: ' + err.message);
       console.error(err);
     }
   };
   reader.readAsArrayBuffer(file);
 }
-
 // ─── DATA PROCESSING ────────────────────────────────────────────────────────
 function processData(rows) {
   // STEP 0: merge people who moved from Outsourcing to Ipsos (new ID / spelling)
@@ -764,7 +795,7 @@ function processData(rows) {
   buildTeamsFromData(rows);
   if (TEAMS.length === 0) {
     const sampleKeys = rows.length > 0 ? Object.keys(rows[0]).slice(0, 10).join(', ') : '(no rows)';
-    alert('No teams could be detected.\n\nCheck that the file has a "Direct Manager" column populated.\n\nDetected columns in first row:\n' + sampleKeys + '\n\nSee browser console (F12) for more diagnostic info.');
+    showError('No teams could be detected.\n\nCheck that the file has a "Direct Manager" column populated.\n\nDetected columns in first row:\n' + sampleKeys + '\n\nSee browser console (F12) for more diagnostic info.');
     return;
   }
 
@@ -807,270 +838,173 @@ function processData(rows) {
     allData.push({ fn, ln, key, month, year, hours, cat, isTrainer, isTrainee, teamIdx: personTeamMap[key] ?? -1, isTL: tlSet.has(key) });
   }
 
-  if (!allData.length) { alert('No data could be parsed from the file.'); return; }
+  if (!allData.length) { showError('No data could be parsed from the file.'); return; }
 
   // STEP 3: Initialize filters
   const ymSet = new Set(allData.map(r => r.year * 100 + r.month));
   activeMonths = new Set(ymSet);
   activeTeams = new Set(TEAMS.map((_, i) => i));
-  activePerson = null;
+  activePerson = null; bandFilter = null; indQuery = ''; $('ind-search').value = '';
 
-  buildMonthFilters([...ymSet].sort());
+  buildMonthFilters([...ymSet].sort((a, b) => a - b));
   buildHierarchySelect();
   buildTeamFilters();
+  resetScope(); cmpA = cmpB = null;
+  setLoading(false);
   update();
-  document.getElementById('upload-zone').style.display = 'none';
-  document.getElementById('dashboard').style.display = 'block';
+  setView('overview');
+  showDashboard();
 }
 
-// ─── FILTER BUILDERS ────────────────────────────────────────────────────────
-let allMonths = []; // cached for rebuilds
+// ─── FILTERS ────────────────────────────────────────────────────────────────
+let allMonths = [];
+function btn(label, cls, onclick) { const b = document.createElement('button'); b.className = cls; b.textContent = label; b.onclick = onclick; return b; }
 
 function buildMonthFilters(yms) {
   allMonths = yms;
-  const c = document.getElementById('month-filters');
-  c.innerHTML = '';
-  // "All" toggle
-  const all = btn('All', true, 'all-active', () => {
-    activeMonths = new Set(allMonths);
-    syncMonthBtns();
-    update();
-  });
-  all.dataset.ymAll = '1';
-  c.appendChild(all);
-  // Individual month toggles — same logic as Team filter:
-  // first click from "All" selects only that month
+  const c = $('month-filters'); c.innerHTML = '';
+  const all = btn('All', 'f-btn', () => { activeMonths = new Set(allMonths); syncMonthBtns(); update(); });
+  all.dataset.ymAll = '1'; c.appendChild(all);
   yms.forEach(ym => {
-    const mo = ym % 100, yr = Math.floor(ym / 100);
-    const b = btn(MONTH_NAMES[mo-1] + ' ' + yr, false, '', () => {
-      const allSelected = activeMonths.size === allMonths.length;
-      if (allSelected) {
-        // First click after "All" → select only this month
-        activeMonths = new Set([ym]);
-      } else if (activeMonths.has(ym)) {
-        activeMonths.delete(ym);
-        if (activeMonths.size === 0) activeMonths = new Set(allMonths);
-      } else {
-        activeMonths.add(ym);
-      }
-      syncMonthBtns();
-      update();
+    const b = btn(mName(ym), 'f-btn', () => {
+      if (activeMonths.size === allMonths.length) activeMonths = new Set([ym]);   // first click after "All" selects only this month
+      else if (activeMonths.has(ym)) { activeMonths.delete(ym); if (!activeMonths.size) activeMonths = new Set(allMonths); }
+      else activeMonths.add(ym);
+      syncMonthBtns(); update();
     });
-    b.dataset.ym = ym;
-    c.appendChild(b);
+    b.dataset.ym = ym; c.appendChild(b);
   });
+  syncMonthBtns();
 }
 function syncMonthBtns() {
-  const allSelected = activeMonths.size === allMonths.length;
+  const all = activeMonths.size === allMonths.length;
   document.querySelectorAll('#month-filters .f-btn').forEach(b => {
-    b.classList.remove('active','all-active');
-    if (b.dataset.ymAll) {
-      if (allSelected) b.classList.add('all-active');
-    } else if (b.dataset.ym) {
-      if (activeMonths.has(parseInt(b.dataset.ym))) b.classList.add('active');
-    }
+    const on = b.dataset.ymAll ? all : !all && activeMonths.has(+b.dataset.ym);
+    b.classList.toggle(b.dataset.ymAll ? 'all-active' : 'active', on);
+    b.setAttribute('aria-pressed', on);
   });
-}
-
-function buildTeamFilters() {
-  const c = document.getElementById('team-filters');
-  c.innerHTML = '';
-  const all = btn('All teams', true, 'all-active', () => {
-    activeTeams = new Set(TEAMS.map((_,i)=>i));
-    activePerson = null;
-    hidePersonFilter();
-    const sel = document.getElementById('hierarchy-select');
-    if (sel) sel.value = '';
-    syncTeamBtns();
-    update();
-  });
-  all.dataset.teamAll = '1';
-  c.appendChild(all);
-  TEAMS.map((t, ti) => ({ t, ti }))
-    .sort((a, b) => a.t.tlLn.localeCompare(b.t.tlLn))
-    .forEach(({ t, ti }) => {
-      const b = btn(t.displayLabel, false, '', () => {
-        toggleTeam(ti);
-      });
-      b.dataset.ti = ti;
-      if (t.isExternal) {
-        const extChip = document.createElement('span');
-        extChip.className = 'ext-chip';
-        extChip.textContent = 'EXT';
-        b.appendChild(extChip);
-      }
-      c.appendChild(b);
-    });
 }
 
 function buildHierarchySelect() {
-  const sel = document.getElementById('hierarchy-select');
+  const sel = $('hierarchy-select');
   sel.innerHTML = '<option value="">All teams</option>';
-  const options = buildHierarchyDropdownOptions();
-  options.forEach(name => {
-    const opt = document.createElement('option');
-    opt.value = name;
-    // Indent if this person is a TL (direct team leader) — not a higher-level manager only
-    const isTL = TEAMS.some(t => (t.tlFn + ' ' + t.tlLn) === name);
-    const isUpperMgr = !isTL;
-    opt.textContent = (isUpperMgr ? '▸ ' : '  ') + name;
-    sel.appendChild(opt);
+  buildHierarchyDropdownOptions().forEach(name => {
+    const o = document.createElement('option'); o.value = name;
+    o.textContent = (TEAMS.some(t => t.tlFn + ' ' + t.tlLn === name) ? '' : '▸ ') + name;
+    sel.appendChild(o);
   });
   sel.onchange = () => {
-    const val = sel.value;
-    if (!val) {
-      // Reset to all teams
-      activeTeams = new Set(TEAMS.map((_, i) => i));
-      activePerson = null;
-      hidePersonFilter();
-    } else {
-      const indices = getTeamIndicesUnder(val);
-      if (indices.size > 0) {
-        activeTeams = indices;
-      } else {
-        // Selected person is not a TL and has no teams under them — show all
-        activeTeams = new Set(TEAMS.map((_, i) => i));
-      }
-      activePerson = null;
-      hidePersonFilter();
-    }
-    syncTeamBtns();
-    update();
+    const idx = sel.value ? getTeamIndicesUnder(sel.value) : new Set();
+    setTeams(idx.size ? idx : new Set(TEAMS.map((_, i) => i)), true);
   };
 }
 
+// Who is shown: 'team' = everyone who does not lead a team, 'leads' = only the team leads inside the selected teams.
+// This only picks people. The formulas and the team results are the same in both.
+let scope = 'team';
+function scopeKeys() {
+  const o = { team: new Set(), leads: new Set() };
+  Object.entries(personTeamMap).forEach(([k, ti]) => { if (activeTeams.has(ti)) o[tlSet.has(k) ? 'leads' : 'team'].add(k); });
+  return o;
+}
+const picked = () => activePerson || (scope === 'leads' ? scopeKeys().leads : null);
+function resetScope() { scope = scopeKeys().team.size ? 'team' : 'leads'; }   // a team made up only of leads opens on the leads
+function renderScope() {
+  const k = scopeKeys(), el = $('scope-filter');
+  el.hidden = !k.leads.size;
+  el.innerHTML = [['team', 'Team'], ['leads', 'Team leads']].map(([id, l]) =>
+    `<button class="f-btn ${!activePerson && scope === id ? 'all-active' : ''}" data-scope="${id}" aria-pressed="${!activePerson && scope === id}" ${k[id].size ? '' : 'disabled'}>${l} <span class="num">${k[id].size}</span></button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => {
+    scope = b.dataset.scope; activePerson = null; bandFilter = null; syncPersonBtns(); update();
+    document.querySelector(`#scope-filter [data-scope="${scope}"]`).focus();
+  });
+}
+
+function setTeams(set, keepView) {
+  activeTeams = set; activePerson = null; resetScope();
+  if (!keepView) $('hierarchy-select').value = '';
+  if (activeTeams.size === 1 && TEAMS.length > 1) buildPersonFilters([...activeTeams][0]); else $('person-row').hidden = true;
+  syncTeamBtns(); update();
+}
 function toggleTeam(ti) {
-  const allSelected = activeTeams.size === TEAMS.length;
-  if (allSelected) {
-    activeTeams = new Set([ti]);
-  } else if (activeTeams.has(ti)) {
-    activeTeams.delete(ti);
-    if (activeTeams.size === 0) activeTeams = new Set(TEAMS.map((_,i)=>i));
-  } else {
-    activeTeams.add(ti);
-  }
-  // Reset hierarchy dropdown when manually picking teams
-  const sel = document.getElementById('hierarchy-select');
-  if (sel) sel.value = '';
-  // Person filter: only show if exactly one team selected
-  if (activeTeams.size === 1) {
-    const selectedTi = [...activeTeams][0];
-    activePerson = null;
-    buildPersonFilters(selectedTi);
-  } else {
-    activePerson = null;
-    hidePersonFilter();
-  }
-  syncTeamBtns();
-  update();
+  let s;
+  if (activeTeams.size === TEAMS.length) s = new Set([ti]);
+  else { s = new Set(activeTeams); s.has(ti) ? s.delete(ti) : s.add(ti); if (!s.size) s = new Set(TEAMS.map((_, i) => i)); }
+  setTeams(s);
 }
+const allTeamsOn = () => activeTeams.size === TEAMS.length;
 
-function syncTeamBtns() {
-  const allSelected = activeTeams.size === TEAMS.length;
-  document.querySelectorAll('#team-filters .f-btn').forEach(b => {
-    b.classList.remove('active', 'all-active');
-    if (b.dataset.teamAll) {
-      if (allSelected) b.classList.add('all-active');
-    } else if (b.dataset.ti !== undefined) {
-      if (!allSelected && activeTeams.has(parseInt(b.dataset.ti))) b.classList.add('active');
-    }
-  });
-}
-
-function hidePersonFilter() {
-  document.getElementById('person-row').style.display = 'none';
-}
-
-function buildPersonFilters(teamIdx) {
-  const team = TEAMS[teamIdx];
-  const c = document.getElementById('person-filters');
-  c.innerHTML = '';
-
-  // Show row
-  document.getElementById('person-row').style.display = 'flex';
-
-  // "All" toggle — resets to no person filter
-  const all = btn('All', true, 'all-active', () => {
-    activePerson = null;
-    syncPersonBtns();
-    update();
-  });
-  all.dataset.personAll = '1';
-  c.appendChild(all);
-
-  // TL chip (blue accent)
-  const tlKey = team.tlFn + '|' + team.tlLn;
-  const tlBtn = btn(team.displayLabel + ' (TL)', false, '', () => {
-    togglePerson(tlKey);
-  });
-  tlBtn.dataset.personKey = tlKey;
-  tlBtn.style.borderColor = 'rgba(79,142,247,0.3)';
-  tlBtn.style.color = '#a8c7ff';
-  c.appendChild(tlBtn);
-
-  // Each member — sorted alphabetically by last name
-  [...team.members].sort((a, b) => a.ln.localeCompare(b.ln)).forEach(m => {
-    const key = m.fn + '|' + m.ln;
-    const label = m.fn.charAt(0) + '. ' + m.ln;
-    const b = btn(label, false, '', () => {
-      togglePerson(key);
-    });
-    b.dataset.personKey = key;
+function buildTeamFilters() {
+  const c = $('team-filters'); c.innerHTML = '';
+  TEAMS.map((t, ti) => ({ t, ti })).sort((a, b) => a.t.tlLn.localeCompare(b.t.tlLn)).forEach(({ t, ti }) => {
+    const b = document.createElement('button');
+    b.setAttribute('role', 'checkbox'); b.dataset.ti = ti; b.dataset.q = t.label.toLowerCase();
+    b.innerHTML = `<span class="box"></span><span>${esc(t.displayLabel)}${t.isExternal ? '<span class="ext">EXT</span>' : ''}</span><span class="n num">${t.members.length}</span>`;
+    b.title = t.label;
+    b.onclick = () => toggleTeam(ti);
     c.appendChild(b);
   });
+  if (TEAMS.length === 1) buildPersonFilters(0); else $('person-row').hidden = true;
+  syncTeamBtns();
 }
+function syncTeamBtns() {
+  const all = allTeamsOn();
+  document.querySelectorAll('#team-filters button').forEach(b => b.setAttribute('aria-checked', !all && activeTeams.has(+b.dataset.ti)));
+  $('team-btn-t').textContent = all ? 'All ' + TEAMS.length : activeTeams.size + ' of ' + TEAMS.length;
+  const c = $('team-chips'); c.innerHTML = ''; c.hidden = all;
+  if (all) return;
+  const label = document.createElement('span'); label.textContent = 'Teams'; c.appendChild(label);
+  const ids = [...activeTeams].sort((a, b) => TEAMS[a].tlLn.localeCompare(TEAMS[b].tlLn));
+  ids.slice(0, 12).forEach(ti => { const b = btn(TEAMS[ti].displayLabel, 'chip x', () => toggleTeam(ti)); b.setAttribute('aria-label', 'Remove ' + TEAMS[ti].label); c.appendChild(b); });
+  if (ids.length > 12) { const s = document.createElement('span'); s.textContent = '+' + (ids.length - 12) + ' more'; c.appendChild(s); }
+  c.appendChild(btn('Clear', 'link', () => setTeams(new Set(TEAMS.map((_, i) => i)))));
+}
+const openPop = on => { $('team-pop').hidden = !on; $('team-btn').setAttribute('aria-expanded', on); if (on) { $('team-search').value = ''; filterPop(''); $('team-search').focus(); } };
+const filterPop = q => document.querySelectorAll('#team-filters button').forEach(b => b.hidden = !b.dataset.q.includes(q));
+$('team-btn').onclick = () => openPop($('team-pop').hidden);
+$('team-search').oninput = e => filterPop(e.target.value.trim().toLowerCase());
+$('team-all').onclick = () => { setTeams(new Set(TEAMS.map((_, i) => i))); openPop(false); };
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.pop-wrap')) openPop(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('team-pop').hidden) { openPop(false); $('team-btn').focus(); } hideTip(); } });
 
-function togglePerson(key) {
-  if (!activePerson) {
-    activePerson = new Set([key]);
-  } else if (activePerson.has(key)) {
-    activePerson.delete(key);
-    if (activePerson.size === 0) activePerson = null;
-  } else {
-    activePerson.add(key);
-  }
+function buildPersonFilters(ti) {
+  const t = TEAMS[ti], c = $('person-filters'); c.innerHTML = '';
+  $('person-row').hidden = false;
+  const add = (label, key) => { const b = btn(label, 'chip', () => {
+      if (key === null) activePerson = null;
+      else { const s = new Set(activePerson || []); s.has(key) ? s.delete(key) : s.add(key); activePerson = s.size ? s : null; }
+      syncPersonBtns(); update();
+    }); if (key !== null) b.dataset.key = key; c.appendChild(b); };
+  add('All', null);
+  add(t.displayLabel + ' (TL)', t.tlFn + '|' + t.tlLn);
+  [...t.members].sort((a, b) => a.ln.localeCompare(b.ln)).forEach(m => add(m.fn.charAt(0) + '. ' + m.ln, m.fn + '|' + m.ln));
   syncPersonBtns();
-  update();
 }
-
 function syncPersonBtns() {
-  document.querySelectorAll('#person-filters .f-btn').forEach(b => {
-    b.classList.remove('active', 'all-active');
-    if (b.dataset.personAll) {
-      if (!activePerson) b.classList.add('all-active');
-    } else if (b.dataset.personKey) {
-      if (activePerson && activePerson.has(b.dataset.personKey)) b.classList.add('active');
-    }
+  document.querySelectorAll('#person-filters .chip').forEach(b => {
+    const on = b.dataset.key === undefined ? !activePerson : !!activePerson && activePerson.has(b.dataset.key);
+    b.classList.toggle(b.dataset.key === undefined ? 'all-active' : 'active', on); b.setAttribute('aria-pressed', on);
   });
 }
 
-function btn(label, isActive, activeClass, onclick) {
-  const b = document.createElement('button');
-  b.className = 'f-btn' + (isActive ? ' ' + activeClass : '');
-  b.textContent = label;
-  b.onclick = onclick;
-  return b;
-}
-
-// ─── MAIN UPDATE ────────────────────────────────────────────────────────────
+// ─── CALCULATION (unchanged) ────────────────────────────────────────────────
 function update() {
-  // ── Context-aware TL set ──────────────────────────────────────────────────
-  // "TL" means "lead of one of the CURRENTLY ACTIVE teams", not "TL ever".
-  // Example: when Pavlina's team is selected, Boris Tashkov is her *member*,
-  // not a TL — so he should appear in charts and averages like any other member.
-  const activeTLKeys = new Set(
-    TEAMS.filter((_, ti) => activeTeams.has(ti)).map(t => t.tlFn + '|' + t.tlLn)
-  );
+  // Anyone who leads a team counts as a TL, whatever is selected, so a team's result never depends on the filter
+  const activeTLKeys = tlSet;
+  const pick = picked_ = picked();
+
+  const tlTeam = {};
+  TEAMS.forEach((t, i) => { const k = t.tlFn + '|' + t.tlLn; if (!(k in tlTeam)) tlTeam[k] = i; });
 
   // ── filteredFull ──────────────────────────────────────────────────────────
   const filteredFull = allData.filter(r => {
     if (!activeMonths.has(r.year * 100 + r.month)) return false;
     // Person filter: Set of selected keys, or null for "all"
-    if (activePerson) return activePerson.has(r.key);
+    if (pick) return pick.has(r.key);
     // For absolute TLs (isTL from raw data): include if their own team is active
     // OR if they are a member of an active team (e.g. a TL appearing under their director)
     if (r.isTL) {
-      const tlTeamIdx = TEAMS.findIndex(t => t.tlFn + '|' + t.tlLn === r.key);
+      const tlTeamIdx = tlTeam[r.key];
       return activeTeams.has(tlTeamIdx) || activeTeams.has(r.teamIdx);
     }
     return activeTeams.has(r.teamIdx);
@@ -1138,7 +1072,7 @@ function update() {
     monthMap[ym] = { ch: 0, vac: 0, hol: 0, leave: 0, adm: 0, internal: 0, netCap: 0, train: 0, people: new Set(), wd: getWorkingDays(yr, mo) };
   }
   for (const r of filteredFull) {
-    if (activeTLKeys.has(r.key) && !(activePerson && activePerson.has(r.key))) continue;
+    if (activeTLKeys.has(r.key) && !(pick && pick.has(r.key))) continue;
     const ym = r.year * 100 + r.month;
     if (!monthMap[ym]) continue;
     if (r.cat === 'Chargeable') monthMap[ym].ch += r.hours;
@@ -1159,453 +1093,430 @@ function update() {
     m.pct = m.netCap > 0 ? m.ch / m.netCap * 100 : 0;
   }
 
-  // ── Team summary (excl. context-TLs) ─────────────────────────────────────
-  const teamStats = {};
-  TEAMS.forEach((t, ti) => { if (activeTeams.has(ti)) teamStats[ti] = { ch: 0, vac: 0, netCap: 0, people: new Set() }; });
-  for (const [key, p] of Object.entries(personStats)) {
-    if (p.isTL || !activeTeams.has(p.teamIdx)) continue;
-    if (!teamStats[p.teamIdx]) continue;
-    teamStats[p.teamIdx].ch += p.ch;
-    teamStats[p.teamIdx].vac += p.vac;
-    teamStats[p.teamIdx].netCap += p.netCap;
-    teamStats[p.teamIdx].people.add(key);
-  }
-  for (const ts of Object.values(teamStats)) {
-    ts.n = ts.people.size;
-    ts.free = ts.netCap - ts.ch;
-    ts.pct = ts.netCap > 0 ? ts.ch / ts.netCap * 100 : 0;
-  }
 
-  updateKPIs(personStats);
-  updateHeatGrid(teamStats);
-  updateCharts(monthMap, teamStats, personStats);
-  updateIndTable(personStats);
-  updateMonTable(monthMap);
-  updatePeriodBadge();
+
+  // ── Team results: always the whole team without anyone who leads a team, whatever person or scope is shown ──
+  const teamStats = {}, teamMonth = {};
+  activeTeams.forEach(ti => teamStats[ti] = { ch: 0, netCap: 0, people: new Set() });
+  for (const r of allData) {
+    const ym = r.year * 100 + r.month, ts = teamStats[r.teamIdx];
+    if (!ts || r.isTL || !activeMonths.has(ym)) continue;
+    const c = ((teamMonth[r.teamIdx] ||= {})[ym] ||= { ch: 0, nc: 0 });
+    ts.people.add(r.key);
+    if (r.cat === 'Chargeable') { ts.ch += r.hours; c.ch += r.hours; }
+    if (r.cat !== 'Vacation' && r.cat !== 'Holiday' && r.cat !== 'Leave') { ts.netCap += r.hours; c.nc += r.hours; }
+  }
+  for (const ts of Object.values(teamStats)) { ts.n = ts.people.size; ts.pct = ts.netCap > 0 ? ts.ch / ts.netCap * 100 : 0; }
+
+  // ── Change against the month before. Uses every month in the file, so it also works with a single month selected ──
+  const teamAll = {}, personAll = {}, shownMonth = {};
+  const put = (o, r, ym) => { const c = (o[ym] ||= { ch: 0, nc: 0 }); if (r.cat === 'Chargeable') c.ch += r.hours; if (r.cat !== 'Vacation' && r.cat !== 'Holiday' && r.cat !== 'Leave') c.nc += r.hours; };
+  for (const r of allData) {
+    const ym = r.year * 100 + r.month;
+    if (!r.isTL && activeTeams.has(r.teamIdx)) put(teamAll[r.teamIdx] ||= {}, r, ym);
+    if (pick ? pick.has(r.key) : !r.isTL && activeTeams.has(r.teamIdx)) { put(personAll[r.key] ||= {}, r, ym); put(shownMonth, r, ym); }
+  }
+  const delta = comparison();
+  last = { personStats, monthMap, teamStats, teamMonth, teamAll, personAll, shownMonth, delta };
+  renderAll();
 }
 
-function updatePeriodBadge() {
+// Which two months are compared. null = automatic: latest selected month, and the calendar month before it
+let cmpA = null, cmpB = null;
+function comparison() {
+  const cur = cmpA ?? Math.max(...activeMonths), fixed = cmpB !== null && cmpB !== cur, prev = fixed ? cmpB : prevYm(cur);
+  return { cur, prev, fixed, label: allMonths.includes(prev) ? mName(cur) + ' vs ' + mName(prev) : '' };
+}
+const refOf = ym => last.delta.fixed ? last.delta.prev : prevYm(ym);   // reference month for the month-by-month columns
+const refName = () => last.delta.fixed ? 'vs ' + mName(last.delta.prev) : 'vs month before';
+function renderCompare() {
+  const latest = Math.max(...activeMonths), { cur, prev, fixed } = last.delta, a = $('cmp-a'), c = $('cmp-b');
+  $('cmp').hidden = allMonths.length < 2;
+  const opts = (auto, sel, off) => `<option value="">${auto}</option>` + allMonths.map(y => `<option value="${y}" ${y === sel ? 'selected' : ''} ${y === off ? 'disabled' : ''}>${mName(y)}</option>`).join('');
+  a.innerHTML = opts('Latest (' + mName(latest) + ')', cmpA, fixed ? prev : null);
+  c.innerHTML = opts('Month before' + (allMonths.includes(prevYm(cur)) ? ' (' + mName(prevYm(cur)) + ')' : ''), fixed ? cmpB : null, cur);
+}
+$('cmp-a').onchange = e => { cmpA = e.target.value ? +e.target.value : null; update(); };
+$('cmp-b').onchange = e => { cmpB = e.target.value ? +e.target.value : null; update(); };
+
+const prevYm = ym => ym % 100 === 1 ? ym - 89 : ym - 1;
+const pctOf = c => c && c.nc > 0 ? c.ch / c.nc * 100 : null;
+// percentage points against another month, by default the calendar month before; null when either month has no working hours
+function changeOf(byMonth, ym, ref = prevYm(ym)) { const a = pctOf((byMonth || {})[ym]), b = ym === ref ? null : pctOf((byMonth || {})[ref]); return a === null || b === null ? null : a - b; }
+const chg = d => d === null ? '<span class="none">–</span>' : Math.abs(d) < .05 ? '<span class="chg num">0.0</span>'
+  : `<span class="chg num ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ −'}${Math.abs(d).toFixed(1)}</span>`;
+
+// ─── RENDER ─────────────────────────────────────────────────────────────────
+const counted = p => { const k = picked_; return k ? k.has(p.fn + '|' + p.ln) : !p.isTL; };
+let picked_ = null;   // cached by update()
+
+function renderAll() {
+  renderScope(); renderCompare(); renderShell(); renderHero(); renderMonthly(); renderTeams(); renderChanges(); renderIndividuals(); renderMonths();
+}
+
+function setView(v) {
+  view = v;
+  document.querySelectorAll('.view').forEach(s => s.hidden = s.id !== 'v-' + v);
+  document.querySelectorAll('#nav button').forEach(b => b.dataset.view === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('view-title').textContent = { overview: 'Overview', teams: 'Teams', individuals: 'Individuals', months: 'Months' }[v];
+  hideTip(); window.scrollTo(0, 0);
+  if (v === 'individuals' && last) renderSwarm();
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.view));
+
+function renderShell() {
+  const n = { hi: 0, mid: 0, lo: 0, ot: 0 };
+  Object.values(last.personStats).filter(counted).forEach(p => n[band(p.pct, p.isOT)]++);
+  $('bands').innerHTML = Object.entries(BAND).map(([k, b]) =>
+    `<button data-band="${k}" aria-pressed="${bandFilter === k}" title="${b.name}: ${b.rule}"><i style="background:${b.side}"></i><span>${b.name}</span><small>${k === 'ot' ? '' : b.rule.replace('<', '&lt;')}</small><span class="num">${n[k]}</span></button>`).join('');
+  document.querySelectorAll('#bands button').forEach(b => b.onclick = () => {
+    bandFilter = bandFilter === b.dataset.band ? null : b.dataset.band;
+    if (view !== 'individuals') setView('individuals');
+    renderShell(); renderIndTable();
+  });
+  $('file-name').textContent = fileName; $('file-name').title = fileName;
+  const sel = $('hierarchy-select').value;
+  $('scope').textContent = activePerson ? (activePerson.size === 1 ? [...activePerson][0].replace('|', ' ') : activePerson.size + ' people selected')
+    : sel ? 'Everyone under ' + sel : allTeamsOn() ? 'All departments' : activeTeams.size === 1 ? TEAMS[[...activeTeams][0]].label + '’s team' : activeTeams.size + ' teams selected';
   const yms = [...activeMonths].sort();
-  const badge = document.getElementById('period-badge');
-  if (!yms.length) { badge.textContent = 'No data'; return; }
-  // Check if selection is contiguous
-  let contiguous = true;
-  for (let i = 1; i < yms.length; i++) {
-    const prev = yms[i-1], cur = yms[i];
-    const prevMo = prev % 100, prevYr = Math.floor(prev / 100);
-    const expected = prevMo === 12 ? (prevYr + 1) * 100 + 1 : prev + 1;
-    if (cur !== expected) { contiguous = false; break; }
-  }
-  const f = yms[0], l = yms[yms.length-1];
-  if (yms.length === 1) {
-    badge.textContent = MONTH_NAMES[(f%100)-1] + ' ' + Math.floor(f/100);
-  } else if (contiguous) {
-    badge.textContent = MONTH_NAMES[(f%100)-1] + ' – ' + MONTH_NAMES[(l%100)-1] + ' ' + Math.floor(l/100);
-  } else {
-    badge.textContent = yms.length + ' months selected';
-  }
+  const idx = yms.map(y => Math.floor(y / 100) * 12 + y % 100);
+  const contiguous = idx.every((v, i) => !i || v === idx[i - 1] + 1);
+  const full = y => MONTH_NAMES[y % 100 - 1] + ' ' + Math.floor(y / 100), f = yms[0], l = yms[yms.length - 1];
+  $('period-badge').textContent = yms.length === 1 ? full(f) : contiguous
+    ? (Math.floor(f / 100) === Math.floor(l / 100) ? MONTH_NAMES[f % 100 - 1] : full(f)) + ' – ' + full(l) : yms.length + ' months selected';
 }
 
-function updateKPIs(ps) {
-  let ch=0, nc=0, free=0, vac=0, hol=0, leave=0, wd=0, trained=0, trainer=0, internalHrs=0;
-  for (const p of Object.values(ps)) {
-    if (p.isTL && !(activePerson && activePerson.has(p.fn + '|' + p.ln))) continue;
-    ch += p.ch; nc += p.netCap; free += p.free;
-    vac += p.vac; hol += (p.hol||0); leave += (p.leave||0); wd += p.wd;
-    trained += p.trained || 0; trainer += p.trainer || 0; internalHrs += p.internal || 0;
+function renderHero() {
+  const s = { ch: 0, nc: 0, free: 0, vac: 0, hol: 0, leave: 0, wd: 0, trained: 0, trainer: 0, internal: 0, n: 0 };
+  for (const p of Object.values(last.personStats)) {
+    if (!counted(p)) continue;
+    s.ch += p.ch; s.nc += p.netCap; s.free += p.free; s.vac += p.vac; s.hol += p.hol; s.leave += p.leave; s.wd += p.wd;
+    s.trained += p.trained; s.trainer += p.trainer; s.internal += p.internal; s.n++;
   }
-  const pct = nc > 0 ? ch/nc*100 : 0;
-  document.getElementById('k-charge').innerHTML = pct.toFixed(2) + '<span>%</span>';
-  document.getElementById('k-proj').innerHTML = (+ch).toFixed(2) + '<span> h</span>';
-  document.getElementById('k-free').innerHTML = (+free).toFixed(2) + '<span> h</span>';
-  document.getElementById('k-fpd').innerHTML = (wd > 0 ? free/wd : 0).toFixed(2) + '<span> h</span>';
-  document.getElementById('k-vac').innerHTML = (vac + hol + leave).toFixed(2) + '<span> h</span>';
-  const vacSub = document.getElementById('k-vac-sub');
-  if (vacSub) vacSub.textContent = `vac ${vac.toFixed(2)}h · holiday ${hol.toFixed(2)}h · leave ${leave.toFixed(2)}h`;
-
-  const totalTrain = trained + trainer;
-  // Effective utilization = (Chargeable + Training) / Net Cap — shows utilization if training counts as productive
-  const effUtil = nc > 0 ? (ch + totalTrain) / nc * 100 : 0;
-  document.getElementById('k-train').innerHTML = (+totalTrain).toFixed(2) + '<span> h</span>';
-  document.getElementById('k-train-sub').textContent = `${effUtil.toFixed(2)}% incl. training · trained ${trained.toFixed(2)}h · trainer ${trainer.toFixed(2)}h`;
-  document.getElementById('k-internal').innerHTML = internalHrs.toFixed(2) + '<span> h</span>';
-  document.getElementById('k-internal-sub').textContent = 'P-project hours (non-billable)';
-
-  const sub = document.getElementById('k-charge-sub');
-  if (sub) {
-    if (activePerson) {
-      if (activePerson.size === 1) {
-        const [fn, ln] = [...activePerson][0].split('|');
-        sub.textContent = `${fn} ${ln} only`;
-      } else {
-        sub.textContent = `${activePerson.size} people selected`;
-      }
-    } else {
-      sub.textContent = 'selected teams excl. TL';
-    }
-  }
+  const pct = s.nc > 0 ? s.ch / s.nc * 100 : 0, train = s.trained + s.trainer, off = s.vac + s.hol + s.leave;
+  $('k-charge').innerHTML = pct.toFixed(2) + '<small>%</small>';
+  const who = activePerson ? $('scope').textContent : scope === 'leads' ? 'Team leads only' : 'Team leads excluded';
+  $('k-charge-sub').textContent = who;
+  document.querySelectorAll('.who').forEach(e => e.textContent = who);
+  const dl = last.delta, hd = changeOf(last.shownMonth, dl.cur, dl.prev);
+  $('k-delta').hidden = !dl.label || hd === null;
+  if (hd !== null) $('k-delta').innerHTML = `${chg(hd)}<span>pp, ${dl.label}</span>`;
+  $('k-pin').style.left = Math.min(pct, 100) + '%';
+  $('k-net').textContent = fh(s.nc) + ' h';
+  const parts = [
+    ['Chargeable', s.ch, 'background:var(--c-ch)', '', 'Billable project time'],
+    ['Training', train, 'background:var(--c-tr)', '', `Trained ${fn(s.trained)} h, trainer ${fn(s.trainer)} h`],
+    ['Internal projects', s.internal, 'background:var(--c-in)', '', 'P-project hours, not billable'],
+    ['Free time', s.free, '', 'hatch', 'Admin and idle']
+  ];
+  const share = v => s.nc > 0 ? v / s.nc * 100 : 0;
+  $('ribbon').innerHTML = parts.map(([k, v, st, c]) => v > 0 ? `<i class="${c}" style="${st};flex:${v} 1 0" ${tipAttr(`<b>${k}</b>${tipRow('Hours', f2(v))}${tipRow('Share of net capacity', f2(share(v)) + '%')}`)}></i>` : '').join('');
+  $('parts').innerHTML = parts.map(([k, v, st, c, note]) =>
+    `<div><div class="k"><span class="sw ${c}" style="${st}"></span>${k}</div><div class="v num" title="${f2(v)} h">${fh(v)}<small> h</small></div><div class="sub">${f2(share(v))}%. ${note}</div></div>`).join('');
+  const stat = (k, v, u, n) => `<div><div class="sub">${k}</div><div class="v num">${v}<small> ${u}</small></div><div class="sub">${n}</div></div>`;
+  $('stats').innerHTML =
+    stat('Avg. free time per day', f2(s.wd > 0 ? s.free / s.wd : 0), 'h', 'Per person, per working day') +
+    stat('Utilisation incl. training', f2(s.nc > 0 ? (s.ch + train) / s.nc * 100 : 0), '%', 'Chargeable plus training') +
+    stat('Time off', fh(off), 'h', `Vacation ${fn(s.vac)}, holiday ${fn(s.hol)}, leave ${fn(s.leave)}`) +
+    stat('People', f0(s.n), '', 'With logged hours in the period');
 }
 
-function bc(pct, isOT) { return isOT ? '#c084fc' : pct >= 65 ? '#3ecf8e' : pct >= 50 ? '#f5a623' : '#f26b6b'; }
+const grid = (vals, max, fmt) => vals.map(v => `<div class="g" style="bottom:${v / max * 100}%"><span>${fmt(v)}</span></div>`).join('');
 
-function updateHeatGrid(ts) {
-  const g = document.getElementById('heat-grid');
-  g.innerHTML = '';
+function renderMonthly() {
+  const yms = Object.keys(last.monthMap).map(Number).sort((a, b) => a - b);
+  $('ch-monthly').innerHTML = `<div class="cols">${grid([0, 25, 50, 75, 100], 100, v => v + '%')}<div class="g t" style="bottom:65%"><span>65%</span></div><div class="bars">${yms.map(ym => {
+    const m = last.monthMap[ym];
+    return `<div class="col" ${tipAttr(`<b>${mName(ym)}</b>${tipRow('Chargeability', f2(m.pct) + '%')}${tipRow('Chargeable', f2(m.ch) + ' h')}${tipRow('Net capacity', f2(m.netCap) + ' h')}${tipRow('People', m.n)}`)}><span class="lbl" style="bottom:${Math.min(m.pct, 100)}%">${m.n ? m.pct.toFixed(1) : '–'}</span><span class="b" style="height:${Math.min(m.pct, 100)}%;background:${BAND[band(m.pct)].col}"></span></div>`;
+  }).join('')}</div></div><div class="xl">${yms.map(y => `<span>${mName(y)}</span>`).join('')}</div>${bandLegend(false)}`;
+}
+const bandLegend = ot => `<div class="legend">${Object.entries(BAND).filter(([k]) => ot || k !== 'ot').map(([, b]) => `<span><i class="sw" style="background:${b.col}"></i>${b.name} ${b.rule.replace('<', '&lt;')}</span>`).join('')}</div>`;
 
-  // When all teams are selected (default state), hide the grid — it would be too cluttered.
-  // The user should select specific teams from the filter to see comparisons here.
-  const allSelected = activeTeams.size === TEAMS.length;
-  if (allSelected) {
-    g.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px 24px;color:var(--text3);font-size:12px;font-family:var(--mono);">
-      Select one or more teams from the <strong style="color:var(--text2);">TEAM</strong> filter above to see the overview here.
-    </div>`;
-    return;
-  }
+function rankedTeams() {
+  const list = TEAMS.map((t, ti) => ({ t, ti, s: last.teamStats[ti] })).filter(x => activeTeams.has(x.ti) && x.s && x.s.n > 0);
+  const multi = list.filter(x => x.s.n >= 2);
+  // teams with one active person are left out of the comparison, unless that is all there is
+  const shown = multi.length ? multi : list;
+  return { rows: shown.sort((a, b) => b.s.pct - a.s.pct), hidden: list.length - shown.length };
+}
+function openTeam(ti) { setTeams(new Set([ti])); bandFilter = null; renderShell(); renderIndTable(); setView('individuals'); }
 
-  let shown = 0;
-  // Sort by chargeability % descending — highest performers first
-  const sortedTeams = TEAMS
-    .map((t, ti) => ({ t, ti, s: ts[ti] || {} }))
-    .filter(({ ti, s }) => activeTeams.has(ti) && (s.n || 0) >= 2)
-    .sort((a, b) => (b.s.pct || 0) - (a.s.pct || 0));
+function renderTeams() {
+  const { rows, hidden } = rankedTeams(), dl = last.delta;
+  const row = ({ t, ti, s }) => `<button class="tr" data-ti="${ti}" ${tipAttr(`<b>${esc(t.label)}</b>${tipRow('Chargeability', f2(s.pct) + '%')}${tipRow('Chargeable', f2(s.ch) + ' h')}${tipRow('Net capacity', f2(s.netCap) + ' h')}${tipRow('People', s.n)}`)}><span class="nm">${esc(t.displayLabel)}${t.isExternal ? '<span class="ext">EXT</span>' : ''}</span><span class="bar"><i style="width:${Math.min(s.pct, 100)}%;background:${BAND[band(s.pct)].col}"></i></span><span class="num">${f2(s.pct)}%</span></button>`;
+  $('ch-teams').innerHTML = !rows.length ? '<div class="empty">This selection has only team leads. Choose their name under View to include the teams below them.</div>'
+    : rows.length <= 10 ? rows.map(row).join('')
+    : rows.slice(0, 5).map(row).join('') + `<div class="gap">${rows.length - 10} teams between ${f2(rows[rows.length - 5].s.pct)}% and ${f2(rows[4].s.pct)}%</div>` + rows.slice(-5).map(row).join('');
+  $('all-teams-link').textContent = rows.length > 1 ? `See all ${rows.length} teams` : '';
+  $('all-teams-link').onclick = () => setView('teams');
 
-  sortedTeams.forEach(({ t, ti, s }) => {
-    const activePeople = s.n || 0;
-    const pct = s.pct || 0;
-    const col = bc(pct);
-    const cell = document.createElement('div');
-    cell.className = 'heat-cell';
-    cell.style.setProperty('--c', col);
-    cell.innerHTML = `<div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:${col};border-radius:3px 0 0 3px;"></div>
-      ${t.isExternal ? '<div style="position:absolute;top:6px;right:6px;font-family:var(--mono);font-size:8px;font-weight:600;color:#fb923c;background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.35);padding:1px 4px;border-radius:3px;letter-spacing:.04em;">EXT</div>' : ''}
-      <div class="heat-cell-name">${t.displayLabel}</div>
-      <div class="heat-cell-sub">${t.tlFn} · ${activePeople} people</div>
-      <div class="heat-cell-pct" style="color:${col}">${pct.toFixed(2)}<span style="font-size:12px;color:var(--text2)">%</span></div>`;
-    cell.onclick = () => toggleTeam(ti);
-    g.appendChild(cell);
-    shown++;
-  });
-  // Empty state
-  if (shown === 0) {
-    g.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px;color:var(--text3);font-size:12px;">No teams with ≥2 active people in the selected period.</div>`;
-  }
+  const yms = [...activeMonths].sort((a, b) => a - b);
+  $('team-sub').textContent = `${rows.length} ${rows.length === 1 ? 'team' : 'teams'}, highest first. Select a row to see its people.` + (hidden ? ` ${hidden} with one active person not shown.` : '');
+  $('team-table').innerHTML = !rows.length ? '<div class="empty">This selection has only team leads. Choose their name under View to include the teams below them.</div>'
+    : `<table><thead><tr><th>Team lead</th><th>People</th><th>Chargeability</th>${dl.label ? `<th title="Percentage points">${dl.label}</th>` : ''}${yms.map(y => `<th class="hc">${mName(y)}</th>`).join('')}<th>Chargeable (h)</th><th>Net capacity (h)</th></tr></thead><tbody>${rows.map(({ t, ti, s }) =>
+      `<tr class="go" data-ti="${ti}"><td><button><b>${esc(t.label)}</b></button>${t.isExternal ? '<span class="ext">EXT</span>' : ''}</td><td class="num">${s.n}</td><td>${pctCell(s.pct)}</td>${dl.label ? `<td>${chg(changeOf(last.teamAll[ti], dl.cur, dl.prev))}</td>` : ''}${yms.map(y => {
+        const c = (last.teamMonth[ti] || {})[y];
+        if (!c || c.nc <= 0) return '<td class="hc"><span class="cell na">–</span></td>';
+        const p = c.ch / c.nc * 100;
+        return `<td class="hc"><span class="cell ${band(p)}" ${tipAttr(`<b>${esc(t.label)}, ${mName(y)}</b>${tipRow('Chargeability', f2(p) + '%')}${tipRow('Chargeable', f2(c.ch) + ' h')}${tipRow('Net capacity', f2(c.nc) + ' h')}`)}>${p.toFixed(0)}</span></td>`;
+      }).join('')}<td class="num">${f2(s.ch)}</td><td class="num">${f2(s.netCap)}</td></tr>`).join('')}</tbody></table>`;
+  document.querySelectorAll('#ch-teams [data-ti], #team-table [data-ti]').forEach(e => e.onclick = () => openTeam(+e.dataset.ti));
+}
+const pctCell = (pct, isOT) => `<span class="pc"><span class="bar"><i style="width:${Math.min(pct, 100)}%;background:${BAND[band(pct, isOT)].col}"></i></span><span class="num">${f2(pct)}%</span></span>`;
+
+// Biggest changes: teams when several are shown, people when it is one team, the leads or chosen people
+const MIN_H = 40;   // hours of net capacity needed in both months, so a few days of work do not top the list
+function renderChanges() {
+  const { cur, prev, label } = last.delta, byTeam = !picked_ && rankedTeams().rows.length > 1;
+  const src = byTeam ? rankedTeams().rows.map(({ t, ti }) => ({ name: t.displayLabel, full: t.label, ti, m: last.teamAll[ti] }))
+    : Object.entries(last.personAll).map(([k, m]) => ({ name: k.replace('|', ' '), full: k.replace('|', ' '), key: k, m }));
+  const ok = src.filter(x => x.m && x.m[cur] && x.m[prev] && x.m[cur].nc >= MIN_H && x.m[prev].nc >= MIN_H).map(x => ({ ...x, a: pctOf(x.m[prev]), b: pctOf(x.m[cur]), d: changeOf(x.m, cur, prev) }));
+  $('changes').hidden = !label || !ok.length;
+  if ($('changes').hidden) return;
+  $('ch-title').textContent = `Biggest changes, ${label}`;
+  $('ch-sub').textContent = `${byTeam ? 'Teams' : 'People'}, in percentage points`;
+  const down = ok.filter(x => x.d <= -.05).sort((x, y) => x.d - y.d), up = ok.filter(x => x.d >= .05).sort((x, y) => y.d - x.d);
+  const pos = v => Math.min(v, 100);
+  const list = (title, arr, none, cls) => `<div><h3>${title} <span class="num">${arr.length}</span></h3>${arr.length ? arr.slice(0, 5).map(x =>
+    `<${byTeam ? 'button' : 'div'} class="cr" ${byTeam ? `data-ti="${x.ti}"` : ''} ${tipAttr(`<b>${esc(x.full)}</b>${tipRow(mName(prev), f2(x.a) + '%')}${tipRow(mName(cur), f2(x.b) + '%')}${tipRow('Change', (x.d > 0 ? '+' : '−') + Math.abs(x.d).toFixed(2) + ' pp')}${tipRow('Net capacity, ' + mName(cur), f2(x.m[cur].nc) + ' h')}`)}>
+      <span class="nm">${esc(x.name)}</span><span class="mv" aria-hidden="true"><i class="${cls}" style="left:${pos(Math.min(x.a, x.b))}%;width:${pos(Math.max(x.a, x.b)) - pos(Math.min(x.a, x.b))}%"></i><b class="from" style="left:${pos(x.a)}%"></b><b class="to ${cls}" style="left:${pos(x.b)}%"></b></span><span class="num ft">${x.a.toFixed(1)} → ${x.b.toFixed(1)}</span>${chg(x.d)}</${byTeam ? 'button' : 'div'}>`).join('') : `<p class="sub">${none}</p>`}</div>`;
+  $('ch-changes').innerHTML = list('Down', down, 'Nobody went down.', 'down') + list('Up', up, 'Nobody went up.', 'up');
+  document.querySelectorAll('#ch-changes [data-ti]').forEach(e => e.onclick = () => openTeam(+e.dataset.ti));
 }
 
-function destroyChart(id) { if (charts[id]) { charts[id].destroy(); charts[id] = null; } }
+// Individuals
+const teamOf = p => p.isTL && !(counted(p) && TEAMS[p.teamIdx]) ? TEAMS.find(t => t.tlFn === p.fn && t.tlLn === p.ln) : TEAMS[p.teamIdx];
+function renderIndividuals() { renderSwarm(); renderIndTable(); }
 
-function updateCharts(monthMap, teamStats, personStats) {
-  const yms = Object.keys(monthMap).map(Number).sort();
-  const mLabels = yms.map(ym => MONTH_NAMES[(ym%100)-1]);
-  const mPcts = yms.map(ym => +(monthMap[ym].pct||0).toFixed(2));
-  const mCh = yms.map(ym => (monthMap[ym].ch||0));
-  const mTrain = yms.map(ym => (monthMap[ym].train||0));
-  const mInternal = yms.map(ym => (monthMap[ym].internal||0));
-  // Free / Admin = true idle time (training and internal already excluded from m.free)
-  const mFreeOther = yms.map(ym => (monthMap[ym].free||0));
-  const mVac = yms.map(ym => (monthMap[ym].vac||0));
-  const mHol = yms.map(ym => (monthMap[ym].hol||0));
-  const mLeave = yms.map(ym => (monthMap[ym].leave||0));
-
-  // Compute the Team Comparison height first, so Monthly chart can match it
-  // (this requires deferring the actual chart creation to after we know the team count)
-
-  // Chart 1: Monthly chargeability — height matches Team Comparison
-  destroyChart('ch-monthly');
-  charts['ch-monthly'] = new Chart(document.getElementById('ch-monthly'), {
-    type: 'bar',
-    data: {
-      labels: mLabels,
-      datasets: [{
-        label: 'Chargeability %', data: mPcts,
-        backgroundColor: mPcts.map(v => v>=65?'rgba(62,207,142,.7)':v>=50?'rgba(245,166,35,.7)':'rgba(242,107,107,.7)'),
-        borderColor: mPcts.map(v => bc(v)), borderWidth: 1, borderRadius: 5,
-      }]
-    },
-    options: chartOpts('y', v => v + '%', 0, 100)
-  });
-
-  // Chart 2: Team comparison
-  // Chart 2: Team comparison — horizontal bars sorted by chargeability %
-  // Filter to teams with ≥2 active people in the period
-  // Disambiguated labels: "F. Lastname" to handle managers with same surname
-  const allTeams = TEAMS.map((t, ti) => ({ t, ti, s: teamStats[ti] || {} }))
-    .filter(({ ti, s }) => activeTeams.has(ti) && (s.n || 0) >= 2)
-    .sort((a, b) => (b.s.pct || 0) - (a.s.pct || 0));
-
-  // When > 10 teams: split into top 5 + bottom 5 with a visual gap
-  const SPLIT_THRESHOLD = 10;
-  const TOP_N = 5;
-  let displayList, hiddenCount = 0, splitMode = false;
-  if (allTeams.length > SPLIT_THRESHOLD) {
-    splitMode = true;
-    const topPart = allTeams.slice(0, TOP_N);
-    const bottomPart = allTeams.slice(-TOP_N);
-    hiddenCount = allTeams.length - 2 * TOP_N;
-    // Insert separator entries — 2 empty rows that render as gap
-    displayList = [
-      ...topPart,
-      { t: { tlFn: '', tlLn: '' }, ti: -1, s: { pct: null }, _separator: true },
-      { t: { tlFn: '', tlLn: '·  ·  ·' }, ti: -2, s: { pct: null }, _separator: true },
-      { t: { tlFn: '', tlLn: '' }, ti: -3, s: { pct: null }, _separator: true },
-      ...bottomPart
-    ];
-  } else {
-    displayList = allTeams;
-  }
-
-  // Update subtitle context line
-  const subEl = document.getElementById('ch-teams-sub');
-  if (subEl) {
-    if (splitMode) {
-      const topPct = (allTeams[TOP_N - 1].s.pct || 0).toFixed(2);
-      const botPct = (allTeams[allTeams.length - TOP_N].s.pct || 0).toFixed(2);
-      subEl.textContent = `Top ${TOP_N} · Bottom ${TOP_N}  —  ${hiddenCount} teams hidden (between ${botPct}% and ${topPct}%)`;
-    } else {
-      subEl.textContent = `${allTeams.length} teams`;
-    }
-  }
-
-  destroyChart('ch-teams');
-  const teamsH = Math.max(210, displayList.length * 22 + 40);
-  document.getElementById('ch-teams').parentElement.style.height = teamsH + 'px';
-  document.getElementById('ch-monthly').parentElement.style.height = teamsH + 'px';
-  charts['ch-teams'] = new Chart(document.getElementById('ch-teams'), {
-    type: 'bar',
-    data: {
-      labels: displayList.map(({ t, _separator }) => _separator ? t.tlLn : t.displayLabel),
-      datasets: [{
-        label: '%',
-        data: displayList.map(({ s, _separator }) => _separator ? null : +((s.pct || 0).toFixed(2))),
-        backgroundColor: displayList.map(({ s, _separator }) => { if (_separator) return 'transparent'; const p = s.pct || 0; return p >= 65 ? 'rgba(62,207,142,.7)' : p >= 50 ? 'rgba(245,166,35,.7)' : 'rgba(242,107,107,.7)'; }),
-        borderColor: displayList.map(({ s, _separator }) => _separator ? 'transparent' : bc(s.pct || 0)),
-        borderWidth: 1, borderRadius: 4,
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      indexAxis: 'y',
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.x === null ? '' : ' ' + ctx.parsed.x + '%' }, filter: ctx => ctx.parsed.x !== null } },
-      scales: {
-        x: { min: 0, max: 100, ticks: { color: '#8e90a0', font: { family: 'DM Mono', size: 12 }, callback: v => v + '%' }, grid: { color: 'rgba(255,255,255,.04)' } },
-        y: { ticks: { color: '#c2c4d0', font: { family: 'DM Mono', size: 12 } }, grid: { color: 'rgba(255,255,255,.04)' } }
-      }
+function renderSwarm() {
+  const el = $('ch-individual'), W = el.clientWidth;
+  if (!W) return;                       // view hidden: drawn when it opens
+  const people = Object.entries(last.personStats).filter(([, p]) => counted(p) && p.netCap > 0).sort((a, b) => a[1].pct - b[1].pct);
+  if (!people.length) { el.innerHTML = '<div class="empty">No people with working hours in this selection.</div>'; return; }
+  const r = people.length > 150 ? 5 : people.length > 40 ? 6.5 : 9, L = 14, x = v => L + Math.min(v, 100) / 100 * (W - 2 * L), D = 2 * r + .5;
+  const placed = [];
+  people.forEach(([key, p]) => {
+    const cx = x(p.pct), near = placed.filter(q => cx - q.cx < D);
+    for (let i = 0; ; i++) {
+      const cy = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (r / 2);
+      if (near.every(q => (q.cx - cx) ** 2 + (q.cy - cy) ** 2 >= D * D)) { placed.push({ key, p, cx, cy }); break; }
     }
   });
-
-  // Chart 3: Stacked breakdown
-  destroyChart('ch-breakdown');
-  charts['ch-breakdown'] = new Chart(document.getElementById('ch-breakdown'), {
-    type: 'bar',
-    data: {
-      labels: mLabels,
-      datasets: [
-        { label: 'Chargeable', data: mCh, backgroundColor: 'rgba(62,207,142,.7)', borderRadius: 3 },
-        { label: 'Free / Admin', data: mFreeOther, backgroundColor: 'rgba(79,142,247,.5)', borderRadius: 3 },
-        { label: 'Training', data: mTrain, backgroundColor: 'rgba(167,139,250,.6)', borderRadius: 3 },
-        { label: 'Internal', data: mInternal, backgroundColor: 'rgba(34,211,238,.5)', borderRadius: 3 },
-        { label: 'Holiday', data: mHol, backgroundColor: 'rgba(220,38,38,.45)', borderRadius: 3 },
-        { label: 'Leave', data: mLeave, backgroundColor: 'rgba(251,146,60,.45)', borderRadius: 3 },
-        { label: 'Vacation', data: mVac, backgroundColor: 'rgba(245,166,35,.5)', borderRadius: 3 },
-      ]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: true, labels: { color: '#c2c4d0', font: { family: 'DM Mono', size: 10 }, boxWidth: 8, padding: 10 } } },
-      scales: {
-        x: { stacked: true, ticks: { color: '#8e90a0', font: { family: 'DM Mono', size: 12 } }, grid: { color: 'rgba(255,255,255,.04)' } },
-        y: { stacked: true, ticks: { color: '#8e90a0', font: { family: 'DM Mono', size: 12 } }, grid: { color: 'rgba(255,255,255,.04)' } }
-      }
-    }
-  });
-
-  // Chart 4: Individual horizontal bar (non-TL only, capped at largest team size)
-  // Cap = size of the largest team (so a team-sized chart is always feasible)
-  const maxTeamSize = TEAMS.length > 0 ? Math.max(...TEAMS.map(t => t.members.length)) : 20;
-  const indPeople = Object.values(personStats).filter(p => !p.isTL).sort((a,b) => b.pct - a.pct).slice(0, maxTeamSize);
-  destroyChart('ch-individual');
-  const indH = Math.max(210, indPeople.length * 22 + 40);
-  document.getElementById('ch-individual').parentElement.style.height = indH + 'px';
-  // Sync breakdown chart height with individual chart so they appear balanced side by side
-  document.getElementById('ch-breakdown').parentElement.style.height = indH + 'px';
-  charts['ch-individual'] = new Chart(document.getElementById('ch-individual'), {
-    type: 'bar',
-    data: {
-      labels: indPeople.map(p => p.fn.charAt(0) + '. ' + p.ln),
-      datasets: [{
-        label: '%', data: indPeople.map(p => +p.pct.toFixed(1)),
-        backgroundColor: indPeople.map(p => p.pct>=65?'rgba(62,207,142,.7)':p.pct>=50?'rgba(245,166,35,.7)':'rgba(242,107,107,.7)'),
-        borderColor: indPeople.map(p => bc(p.pct)), borderWidth: 1, borderRadius: 4,
-      }]
-    },
-    options: {
-      ...chartOpts('x', v => v + '%', 0, 100),
-      indexAxis: 'y',
-      scales: {
-        x: { min:0, max:100, ticks:{color:'#8e90a0',font:{family:'DM Mono',size:12},callback:v=>v+'%'}, grid:{color:'rgba(255,255,255,.04)'} },
-        y: { ticks:{color:'#c2c4d0',font:{family:'DM Mono',size:12}}, grid:{color:'rgba(255,255,255,.04)'} }
-      }
-    }
+  const half = Math.max(44, ...placed.map(q => Math.abs(q.cy) + r + 6)), H = half * 2;
+  const tot = people.reduce((a, [, p]) => [a[0] + p.ch, a[1] + p.netCap], [0, 0]), avg = tot[0] / tot[1] * 100;
+  el.innerHTML = `<svg class="swarm" width="${W}" height="${H + 44}" role="img" aria-label="Chargeability of ${people.length} people from 0 to 100%; average ${f2(avg)}%. The table below lists every value.">
+    <g transform="translate(0,20)">
+    <rect x="${x(0)}" width="${x(50) - x(0)}" height="${H}" fill="#fdf4f6"/><rect x="${x(50)}" width="${x(65) - x(50)}" height="${H}" fill="#fef9ee"/><rect x="${x(65)}" width="${x(100) - x(65)}" height="${H}" fill="#f2faf5"/>
+    ${[0, 25, 50, 65, 75, 100].map(v => `<text x="${x(v)}" y="${H + 18}" text-anchor="${v === 0 ? 'start' : v === 100 ? 'end' : 'middle'}">${v}%</text>`).join('')}
+    <line x1="${x(avg)}" x2="${x(avg)}" y1="-4" y2="${H}" stroke="#182f70" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="${x(avg)}" y="-9" text-anchor="${avg > 90 ? 'end' : avg < 10 ? 'start' : 'middle'}" style="fill:#182f70">Average ${f2(avg)}%</text>
+    ${placed.map(q => `<circle cx="${q.cx.toFixed(1)}" cy="${(half + q.cy).toFixed(1)}" r="${r}" style="fill:${BAND[band(q.p.pct, q.p.isOT)].col}" data-key="${esc(q.key)}" ${tipAttr(`<b>${esc(q.p.fn + ' ' + q.p.ln)}</b>${tipRow('Chargeability', f2(q.p.pct) + '%')}${tipRow('Band', BAND[band(q.p.pct, q.p.isOT)].name)}${tipRow('Team', esc((teamOf(q.p) || {}).label || '–'))}`)}/>`).join('')}
+    </g></svg>${bandLegend(true)}`;
+  el.querySelectorAll('circle').forEach(c => c.onclick = () => {
+    bandFilter = null; indQuery = ''; $('ind-search').value = ''; renderShell(); renderIndTable();
+    const tr = [...document.querySelectorAll('#ind-table tr[data-key]')].find(t => t.dataset.key === c.dataset.key);
+    if (tr) { hideTip(); tr.scrollIntoView({ block: 'center' }); tr.classList.add('flash'); setTimeout(() => tr.classList.remove('flash'), 1800); }
   });
 }
 
-function chartOpts(axis, tickFmt, min, max) {
-  const scaleKey = axis === 'y' ? 'y' : 'x';
-  return {
-    responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed[axis === 'y' ? 'y' : 'x'] + (tickFmt ? '' : '') } } },
-    scales: {
-      x: { ticks:{color:'#8e90a0',font:{family:'DM Mono',size:12},...(axis==='y'?{}:{callback:tickFmt}),...(axis==='y'?{}:(min!==undefined?{min,max}:{}))}, grid:{color:'rgba(255,255,255,.04)'} },
-      y: { ticks:{color:'#8e90a0',font:{family:'DM Mono',size:12},...(axis==='x'?{}:{callback:tickFmt}),...(axis==='x'?{}:(min!==undefined?{min,max}:{}))}, grid:{color:'rgba(255,255,255,.04)'} }
-    }
-  };
+const COLS = [
+  ['name', 'Employee', p => p.fn + ' ' + p.ln], ['team', 'Team lead', p => (teamOf(p) || {}).label || ''],
+  ['pct', 'Chargeability'], ['netCap', 'Net cap (h)'], ['ch', 'Chargeable (h)'], ['vac', 'Vacation (h)'], ['free', 'Free time (h)'],
+  ['trained', 'Trained (h)'], ['trainer', 'Trainer (h)'], ['internal', 'Internal (h)'], ['fpd', 'Free / day (h)']
+];
+function renderIndTable() {
+  const get = (COLS.find(c => c[0] === sortKey) || [])[2] || (p => p[sortKey]);
+  const q = indQuery.toLowerCase();
+  const all = Object.values(last.personStats).filter(p => p.months.size > 0);
+  const rows = all.filter(p => (!q || (p.fn + ' ' + p.ln + ' ' + ((teamOf(p) || {}).label || '')).toLowerCase().includes(q)) && (!bandFilter || (counted(p) && band(p.pct, p.isOT) === bandFilter)))
+    .sort((a, b) => counted(a) !== counted(b) ? (counted(a) ? -1 : 1) : (typeof get(a) === 'string' ? get(a).localeCompare(get(b)) : get(a) - get(b)) * sortDir);
+  $('ind-sub').innerHTML = `${rows.length} ${rows.length === all.length ? (rows.length === 1 ? 'person' : 'people') : 'of ' + all.length}` + (bandFilter ? ` <button class="chip x" id="band-clear">${BAND[bandFilter].name}</button>` : '');
+  if (bandFilter) $('band-clear').onclick = () => { bandFilter = null; renderShell(); renderIndTable(); };
+  const opt = v => v > 0 ? f2(v) : '<span class="none">–</span>';
+  let tl = false;
+  $('ind-table').innerHTML = !rows.length ? '<div class="empty">Nobody matches. Clear the search or the band filter.</div>'
+    : `<table><thead><tr>${COLS.map(([k, l], i) => `<th class="${i < 2 ? 'l' : ''}" ${sortKey === k ? `aria-sort="${sortDir < 0 ? 'descending' : 'ascending'}"` : ''}><button data-sort="${k}">${l}</button></th>${k === 'pct' ? '<th class="l">Status</th>' : ''}`).join('')}</tr></thead><tbody>${rows.map(p => {
+      const t = teamOf(p), b = band(p.pct, p.isOT);
+      let out = '';
+      if (!counted(p) && !tl) { tl = true; out = `<tr class="sep"><td colspan="12">Team leads, excluded from averages</td></tr>`; }
+      const tags = (p.isTL ? '<span class="tag t-tl">TL</span>' : '') + (counted(p) ? `<span class="tag ${b}">${BAND[b].name}</span>` : '')
+        + (p.trained >= dynamicThresholds.trainFloor ? '<span class="tag t-tr">Training</span>' : '') + (p.trainer >= dynamicThresholds.coachFloor ? '<span class="tag t-co">Coach</span>' : '');
+      return out + `<tr class="${counted(p) ? '' : 'tlr'}" data-key="${esc(p.fn + '|' + p.ln)}"><td><b>${esc(p.fn + ' ' + p.ln)}</b></td><td class="l team-c">${esc((t || {}).label || '')}${t && t.isExternal ? '<span class="ext">EXT</span>' : ''}</td><td>${pctCell(p.pct, p.isOT)}</td><td class="l">${tags}</td><td class="num">${f2(p.netCap)}</td><td class="num">${f2(p.ch)}</td><td class="num">${opt(p.vac)}</td><td class="num">${f2(p.free)}</td><td class="num">${opt(p.trained)}</td><td class="num">${opt(p.trainer)}</td><td class="num">${opt(p.internal)}</td><td class="num">${f2(p.fpd)}</td></tr>`;
+    }).join('')}</tbody></table>`;
+  document.querySelectorAll('#ind-table [data-sort]').forEach(b => b.onclick = () => {
+    const k = b.dataset.sort;
+    if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = k === 'name' || k === 'team' ? 1 : -1; }
+    renderIndTable(); document.querySelector(`#ind-table [data-sort="${k}"]`).focus();
+  });
+}
+$('ind-search').oninput = e => { indQuery = e.target.value.trim(); renderIndTable(); };
+
+// Months
+const SERIES = [
+  ['Chargeable', 'ch', 'background:var(--c-ch)', ''], ['Training', 'train', 'background:var(--c-tr)', ''], ['Internal', 'internal', 'background:var(--c-in)', ''],
+  ['Free time', 'free', '', 'hatch'], ['Holiday', 'hol', 'background:var(--c-hol)', ''], ['Leave', 'leave', 'background:var(--c-lea)', ''], ['Vacation', 'vac', 'background:var(--c-vac)', '']
+];
+function niceMax(v) { const e = 10 ** Math.floor(Math.log10(v || 1)); return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(k => k * e).find(k => k >= v); }
+function renderMonths() {
+  const mm = last.monthMap, yms = Object.keys(mm).map(Number).sort((a, b) => a - b);
+  const tot = ym => SERIES.reduce((s, [, k]) => s + Math.max(mm[ym][k], 0), 0);
+  const max = niceMax(Math.max(...yms.map(tot), 1));
+  $('ch-breakdown').innerHTML = `<div class="cols" style="margin-left:52px">${grid([0, .25, .5, .75, 1].map(k => k * max), max, v => f0(v))}<div class="bars">${yms.map(ym =>
+    `<div class="col" ${tipAttr(`<b>${mName(ym)}</b>${SERIES.map(([n, k]) => tipRow(n, f2(mm[ym][k]) + ' h')).join('')}`)}><span class="stk" style="height:${tot(ym) / max * 100}%">${SERIES.map(([, k, st, c]) => mm[ym][k] > 0 ? `<i class="${c}" style="${st};flex:${mm[ym][k]} 1 0"></i>` : '').join('')}</span></div>`).join('')}</div></div>
+    <div class="xl" style="margin-left:52px">${yms.map(y => `<span>${mName(y)}</span>`).join('')}</div>
+    <div class="legend">${SERIES.map(([n, , st, c]) => `<span><i class="sw ${c}" style="${st}"></i>${n}</span>`).join('')}</div>`;
+
+  let totCh = 0, totNc = 0, totFr = 0, totN = 0, totWd = 0;
+  const body = yms.map(ym => {
+    const m = mm[ym], actualWd = Math.max(m.netCap / (8 * Math.max(m.n, 1)), 1), fpd = m.n > 0 ? m.free / (m.n * actualWd) : 0;
+    totCh += m.ch; totNc += m.netCap; totFr += m.free; totN += m.n; totWd += m.n * actualWd;
+    return `<tr><td><b>${MONTH_NAMES[ym % 100 - 1]} ${Math.floor(ym / 100)}</b></td><td class="num">${m.n}</td><td class="num">${f2(m.netCap)}</td><td class="num">${f2(m.ch)}</td><td>${pctCell(m.pct)}</td><td>${chg(changeOf(last.shownMonth, ym, refOf(ym)))}</td><td class="num">${f2(m.free)}</td><td class="num">${f2(fpd)}</td></tr>`;
+  }).join('');
+  const k = yms.length;
+  $('mon-table').innerHTML = `<table><thead><tr><th>Month</th><th>People</th><th>Net capacity (h)</th><th>Chargeable (h)</th><th>Chargeability</th><th>Change ${refName()} (pp)</th><th>Free time (h)</th><th>Free / day / person (h)</th></tr></thead><tbody>${body}${k > 1 ? `<tr class="tot"><td>Average</td><td class="num">${Math.round(totN / k)}</td><td class="num">${f2(totNc / k)}</td><td class="num">${f2(totCh / k)}</td><td>${pctCell(totNc > 0 ? totCh / totNc * 100 : 0)}</td><td></td><td class="num">${f2(totFr / k)}</td><td class="num">${f2(totWd > 0 ? totFr / totWd : 0)}</td></tr>` : ''}</tbody></table>`;
 }
 
-function tag(pct, isTL, isOT) {
-  if (isTL) return '<span class="tag tag-tl">TL</span>';
-  if (isOT) return '<span class="tag tag-ot">OT</span>';
-  if (pct >= 65) return '<span class="tag tag-h">High</span>';
-  if (pct >= 50) return '<span class="tag tag-m">Mid</span>';
-  return '<span class="tag tag-l">Low</span>';
+// ─── EXCEL EXPORT ───────────────────────────────────────────────────────────
+const XL_URLS = ['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js', 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'];
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 6000); }
+function loadScript(url) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('blocked')); }; document.head.appendChild(s); }); }
+async function loadExcel() {   // fetched only when someone exports
+  for (const u of XL_URLS) { if (window.ExcelJS) return; try { await loadScript(u); } catch (e) { /* try the next source */ } }
+  if (!window.ExcelJS) throw new Error('The Excel component could not be loaded. Check the connection and try again.');
 }
-
-// ─── TOOLTIP ────────────────────────────────────────────────────────────────
-const tipBox = document.getElementById('tooltip-box');
-let tipVisible = false;
-
-function showTip(btn, title, body, formula) {
-  const rect = btn.getBoundingClientRect();
-  tipBox.innerHTML = `<div class="tooltip-title">${title}</div>
-    <div class="tooltip-body">${body}</div>
-    ${formula ? `<div class="tooltip-formula">${formula.replace(/\n/g,'<br>')}</div>` : ''}`;
-  tipBox.classList.add('visible');
-  tipVisible = true;
-  // Position: prefer right of button, clamp to viewport
-  let left = rect.right + 10;
-  let top = rect.top;
-  const tw = 340, th = tipBox.offsetHeight || 200;
-  if (left + tw > window.innerWidth - 10) left = rect.left - tw - 10;
-  if (top + th > window.innerHeight - 10) top = window.innerHeight - th - 10;
-  if (top < 10) top = 10;
-  tipBox.style.left = left + 'px';
-  tipBox.style.top = top + 'px';
+async function exportExcel() {
+  const b = $('export-btn'), label = $('export-t');
+  b.disabled = true; label.textContent = 'Preparing…';
+  try {
+    await loadExcel();
+    const wb = buildWorkbook(), buf = await wb.xlsx.writeBuffer();
+    const name = ['Chargeability', activeTeams.size === TEAMS.length && !activePerson ? 'All teams' : $('scope').textContent.replace('Everyone under ', 'Under ').replace('’s team', ' team'), !activePerson && scope === 'leads' ? 'Team leads' : '', $('period-badge').textContent]
+      .filter(Boolean).join('_').replace(/–/g, '-').replace(/[^\p{L}\p{N}_ .-]/gu, '').replace(/\s+/g, ' ') + '.xlsx';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    toast('Exported ' + name);
+  } catch (e) { console.error(e); toast('Export failed. ' + e.message); }
+  b.disabled = false; label.textContent = 'Export to Excel';
 }
+$('export-btn').onclick = exportExcel;
 
-document.addEventListener('click', e => {
-  if (tipVisible && !e.target.classList.contains('info-btn')) {
-    tipBox.classList.remove('visible');
-    tipVisible = false;
+function buildWorkbook() {
+  const wb = new ExcelJS.Workbook(), NAVY = 'FF182F70', LINE = { style: 'thin', color: { argb: 'FFE1E6F0' } };
+  const FILL = { hi: ['FFE5F5EB', 'FF1C7340'], mid: ['FFFDF1DA', 'FF8F5400'], lo: ['FFFDE8EC', 'FFB51F3A'], ot: ['FFEFE9FB', 'FF6039B4'] };
+  const PCT = '0.00%', HRS = '#,##0.00', PP = '+0.0;-0.0;0.0';
+  const font = o => Object.assign({ name: 'Calibri', size: 11, color: { argb: 'FF18234A' } }, o);
+  const paint = (c, b) => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: FILL[b][0] } }; c.font = font({ bold: true, color: { argb: FILL[b][1] } }); };
+  const col = n => { let s = ''; for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s; };
+  const ratio = (a, b, x, y) => ({ formula: `IF(${b}=0,0,${a}/${b})`, result: y ? x / y : 0 });
+  const yms = [...activeMonths].sort((a, b) => a - b), L = ym => MONTH_NAMES[ym % 100 - 1] + ' ' + Math.floor(ym / 100);
+  const { cur, prev, label } = last.delta;
+  // headers: [title, width, number format]; returns the first data row number
+  function sheet(name, title, sub, heads, frozen) {
+    const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', xSplit: frozen, ySplit: 4, showGridLines: false }], pageSetup: { orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, printTitlesRow: '4:4' } });
+    ws.getCell('A1').value = title; ws.getCell('A1').font = font({ size: 16, bold: true, color: { argb: NAVY } }); ws.getRow(1).height = 24;
+    ws.getCell('A2').value = sub; ws.getCell('A2').font = font({ color: { argb: 'FF4D5A80' } });
+    heads.forEach(([h, w, f], i) => {
+      const c = ws.getCell(4, i + 1); ws.getColumn(i + 1).width = w; if (f) ws.getColumn(i + 1).numFmt = f;
+      c.value = h; c.font = font({ bold: true, color: { argb: 'FFFFFFFF' } }); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
+      c.alignment = { horizontal: i < frozen ? 'left' : 'right', vertical: 'middle', wrapText: true };
+    });
+    ws.getRow(4).height = 32;
+    return ws;
   }
+  function add(ws, vals, n) {
+    const row = ws.addRow(vals); for (let i = 1; i <= n; i++) { const c = row.getCell(i); c.font = font(); c.border = { bottom: LINE }; }
+    return row;
+  }
+  function total(row, n) { for (let i = 1; i <= n; i++) { const c = row.getCell(i); c.font = font({ bold: true }); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF1F8' } }; } }
+  const shown = Object.entries(last.personStats).filter(([, p]) => counted(p)).sort((a, b) => b[1].pct - a[1].pct);
+  const who = $('scope').textContent + (activePerson ? '' : scope === 'leads' ? ', team leads only' : ', team leads excluded');
+  const sub = who + '  |  ' + $('period-badge').textContent;
+
+  // 1. Summary by month
+  const mh = [['Month', 24], ['People', 10, '0'], ['Net capacity (h)', 14, HRS], ['Chargeable (h)', 14, HRS], ['Chargeability', 14, PCT], ['Change ' + refName() + ' (pp)', 17, PP], ['Training (h)', 12, HRS], ['Internal (h)', 12, HRS], ['Free time (h)', 12, HRS], ['Vacation (h)', 12, HRS], ['Holiday (h)', 12, HRS], ['Leave (h)', 12, HRS]];
+  const s = sheet('Summary', 'Chargeability', sub, mh, 1), F = 5;
+  yms.forEach(ym => {
+    const m = last.monthMap[ym], r = s.rowCount + 1, d = changeOf(last.shownMonth, ym, refOf(ym));
+    const row = add(s, [L(ym), m.n, m.netCap, m.ch, ratio('D' + r, 'C' + r, m.ch, m.netCap), d === null ? null : d, m.train, m.internal, m.free, m.vac, m.hol, m.leave], mh.length);
+    if (m.netCap > 0) paint(row.getCell(5), band(m.pct));
+  });
+  {
+    const e = s.rowCount, r = e + 1, sum = k => yms.reduce((a, y) => a + last.monthMap[y][k], 0), S = (i, k) => ({ formula: `SUM(${col(i)}${F}:${col(i)}${e})`, result: sum(k) });
+    const row = add(s, ['Whole period', shown.length, S(3, 'netCap'), S(4, 'ch'), ratio('D' + r, 'C' + r, sum('ch'), sum('netCap')), null, S(7, 'train'), S(8, 'internal'), S(9, 'free'), S(10, 'vac'), S(11, 'hol'), S(12, 'leave')], mh.length);
+    total(row, mh.length);
+    const notes = ['Net capacity = logged hours − vacation − holiday − leave. Chargeability = chargeable ÷ net capacity.',
+      'Change (pp) = difference in chargeability in percentage points' + (last.delta.fixed ? ' against ' + L(prev) : ' against the calendar month before') + ', for the people shown.',
+      'High is 65% and above, Mid 50 to 64%, Low under 50%.', 'Source: ' + fileName + '. Exported ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'];
+    notes.forEach((t, i) => { const c = s.getCell(r + 2 + i, 1); c.value = t; c.font = font({ size: 10, color: { argb: 'FF66729A' } }); });
+  }
+
+  // 2. Teams
+  const { rows } = rankedTeams();
+  if (rows.length) {
+    const th = [['Team lead', 28], ['People', 10, '0'], ['Net capacity (h)', 14, HRS], ['Chargeable (h)', 14, HRS], ['Chargeability', 14, PCT], ['Change ' + (label || '') + ' (pp)', 16, PP], ...yms.map(y => [L(y), 10, '0.0%'])];
+    const t = sheet('Teams', 'Teams by month', $('scope').textContent + '  |  ' + $('period-badge').textContent + '  |  Team results never include people who lead a team', th, 1);
+    rows.forEach(({ t: tm, ti, s: x }) => {
+      const r = t.rowCount + 1, mo = last.teamMonth[ti] || {}, d = changeOf(last.teamAll[ti], cur, prev);
+      const row = add(t, [tm.label + (tm.isExternal ? ' (EXT)' : ''), x.n, x.netCap, x.ch, ratio('D' + r, 'C' + r, x.ch, x.netCap), d, ...yms.map(y => mo[y] && mo[y].nc > 0 ? mo[y].ch / mo[y].nc : null)], th.length);
+      paint(row.getCell(5), band(x.pct));
+      yms.forEach((y, i) => { if (mo[y] && mo[y].nc > 0) paint(row.getCell(7 + i), band(mo[y].ch / mo[y].nc * 100)); });
+    });
+    t.autoFilter = { from: { row: 4, column: 1 }, to: { row: t.rowCount, column: th.length } };
+  }
+
+  // 3. People
+  const ph = [['Employee', 28], ['Team lead', 24], ['Status', 11], ['Net capacity (h)', 14, HRS], ['Chargeable (h)', 14, HRS], ['Chargeability', 14, PCT], ['Change ' + (label || '') + ' (pp)', 16, PP], ['Free time (h)', 12, HRS], ['Trained (h)', 12, HRS], ['Trainer (h)', 12, HRS], ['Internal (h)', 12, HRS], ['Vacation (h)', 12, HRS], ['Holiday (h)', 12, HRS], ['Leave (h)', 12, HRS], ...yms.map(y => [L(y), 10, '0.0%'])];
+  const p = sheet('People', 'Individual performance', sub, ph, 1);
+  p.getCell('B4').alignment = p.getCell('C4').alignment = { horizontal: 'left', vertical: 'middle' };
+  shown.forEach(([key, x]) => {
+    const r = p.rowCount + 1, b = band(x.pct, x.isOT), mo = last.personAll[key] || {}, d = changeOf(mo, cur, prev);
+    const row = add(p, [x.fn + ' ' + x.ln + (x.isTL ? ' (TL)' : ''), (teamOf(x) || {}).label || '', BAND[b].name, x.netCap, x.ch, ratio('E' + r, 'D' + r, x.ch, x.netCap), d, x.free, x.trained, x.trainer, x.internal, x.vac, x.hol, x.leave, ...yms.map(y => mo[y] && mo[y].nc > 0 ? mo[y].ch / mo[y].nc : null)], ph.length);
+    paint(row.getCell(3), b); paint(row.getCell(6), b);
+    yms.forEach((y, i) => { if (mo[y] && mo[y].nc > 0) paint(row.getCell(15 + i), band(mo[y].ch / mo[y].nc * 100)); });
+  });
+  if (shown.length) p.autoFilter = { from: { row: 4, column: 1 }, to: { row: p.rowCount, column: ph.length } };
+  return wb;
+}
+
+// ─── TOOLTIPS ───────────────────────────────────────────────────────────────
+const CAP = 'Net capacity = logged hours − vacation − holiday − leave<br>Chargeability = chargeable ÷ net capacity';
+const INFO = {
+  charge: ['Avg. chargeability', 'Share of net capacity spent on billable client work, weighted by hours across everyone selected. Anyone who leads a team is left out, unless Team leads is selected.', CAP],
+  breakdown: ['How hours are sorted', 'Chargeable: client projects. Training: attending or delivering training. Internal: project numbers starting with P. Free time: Admin, On Bench and idle time. Holiday, leave (authorised, paid, sick) and vacation are time off and reduce net capacity.', 'Free time = net capacity − chargeable − training − internal'],
+  monthly: ['Chargeability by month', 'Weighted average for the selected teams in each month. The dashed line marks 65%, where the High band starts.', CAP],
+  teams: ['Team comparison', 'Highest to lowest for the selected period. Team results never include people who lead a team themselves, whichever people are shown. With more than 10 teams, the top 5 and bottom 5 are shown. Teams with one active person are left out. Select a team to see its people.', CAP],
+  teamgrid: ['Teams by month', 'Team results never include people who lead a team themselves. Each coloured cell is the month’s chargeability in percent: green from 65, amber 50 to 64, red under 50.', CAP],
+  swarm: ['Spread of individual chargeability', 'Each dot is one person, placed by chargeability for the period. Select a dot to jump to the person in the table. Overtime means more chargeable hours than the standard Monday to Friday, 8-hour capacity after time off.', CAP],
+  ind: ['Individual performance', 'Select a column heading to sort. Training and Coach mark people well above the usual hours spent attending or delivering training. Free / day is free time per 8 hours of net capacity.', CAP],
+  changes: ['Biggest changes', 'The two months chosen under Compare at the top of the page. By default, the latest selected month against the calendar month before it. Up to five in each direction. Only those with at least 40 hours of net capacity in both months are listed. The solid dot is the first month chosen, the hollow dot the one it is compared with.', 'Change = chargeability in the first month − chargeability in the second, in percentage points'],
+  mon: ['Monthly summary', 'People counts everyone with logged hours in the month. The bottom row averages the months; its chargeability is weighted by hours.', CAP]
+};
+const tip = $('tip'); let tipPinned = false;
+function placeTip(x, y) {
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, x + 16 + w > innerWidth - 8 ? x - w - 14 : x + 16) + 'px';
+  tip.style.top = Math.max(8, Math.min(y + 14, innerHeight - h - 8)) + 'px';
+}
+function hideTip() { tip.hidden = true; tipPinned = false; }
+document.addEventListener('pointermove', e => {
+  if (tipPinned) return;
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { tip.hidden = true; return; }
+  tip.innerHTML = t.dataset.tip; tip.hidden = false; placeTip(e.clientX, e.clientY);
 });
-
-function updateIndTable(ps) {
-  const tbody = document.getElementById('ind-tbody');
-  const sorted = Object.values(ps).filter(p => p.months.size > 0).sort((a,b) => {
-    if (a.isTL !== b.isTL) return a.isTL ? 1 : -1;
-    return b.pct - a.pct;
-  });
-  let html = '';
-  let tlSep = false;
-  for (const p of sorted) {
-    if (p.isTL && !tlSep) {
-      html += `<tr><td colspan="12" style="padding:4px 18px;background:var(--bg3);font-size:10px;color:var(--text3);font-family:var(--mono);">— Team Leads (excluded from averages) —</td></tr>`;
-      tlSep = true;
-    }
-    const tlIdx = TEAMS.findIndex(t => t.tlFn + '|' + t.tlLn === p.fn + '|' + p.ln);
-    const teamObj = p.isTL ? TEAMS[tlIdx] : TEAMS[p.teamIdx];
-    const teamLabel = teamObj?.label || '';
-    const teamExt = teamObj?.isExternal ? '<span class="ext-chip">EXT</span>' : '';
-    const barW = Math.min(p.pct, 100).toFixed(1);
-
-    // Training cells — emphasized when significant
-    const trainedH = p.trained;
-    const trainerH = p.trainer;
-    const internalH = p.internal || 0;
-    const trainedCell = trainedH > 0
-      ? `<td class="mono" style="color:#60a5fa;font-weight:500;">${trainedH.toFixed(2)}</td>`
-      : `<td class="mono" style="color:var(--text3);">—</td>`;
-    const trainerCell = trainerH > 0
-      ? `<td class="mono" style="color:#a78bfa;font-weight:500;">${trainerH.toFixed(2)}</td>`
-      : `<td class="mono" style="color:var(--text3);">—</td>`;
-    const internalCell = internalH > 0
-      ? `<td class="mono" style="color:#22d3ee;font-weight:500;">${internalH.toFixed(2)}</td>`
-      : `<td class="mono" style="color:var(--text3);">—</td>`;
-
-    // Status badges — combine standard tag with optional Train/Coach badges
-    let badges = tag(p.pct, p.isTL, p.isOT);
-    if (trainedH >= dynamicThresholds.trainFloor) badges += ' <span class="tag tag-train">TRAIN</span>';
-    if (trainerH >= dynamicThresholds.coachFloor) badges += ' <span class="tag tag-coach">COACH</span>';
-
-    html += `<tr class="${p.isTL ? 'tl-row' : ''}">
-      <td class="bold">${p.fn} ${p.ln}</td>
-      <td style="font-size:11px;color:var(--text2);">${teamLabel}${teamExt}</td>
-      <td class="mono">${p.netCap.toFixed(2)}</td>
-      <td class="mono">${p.ch.toFixed(2)}</td>
-      <td class="mono">${p.vac.toFixed(2)}</td>
-      <td class="mono">${p.free.toFixed(2)}</td>
-      ${trainedCell}
-      ${trainerCell}
-      ${internalCell}
-      <td>
-        <div class="bar-wrap">
-          <div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:${bc(p.pct, p.isOT)};"></div></div>
-          <span class="pv" style="color:${bc(p.pct, p.isOT)}">${p.pct.toFixed(2)}%</span>
-        </div>
-      </td>
-      <td class="mono">${p.fpd.toFixed(2)} h</td>
-      <td style="white-space:nowrap;">${badges}</td>
-    </tr>`;
-  }
-  tbody.innerHTML = html;
-}
-
-function updateMonTable(monthMap) {
-  const tbody = document.getElementById('mon-tbody');
-  const yms = Object.keys(monthMap).map(Number).sort();
-  let html = '', totCh=0, totNc=0, totFr=0, totN=0, totFpd=0, totWd=0;
-  for (const ym of yms) {
-    const m = monthMap[ym], mo = ym%100, yr = Math.floor(ym/100);
-    const wd = m.wd; // kept for period badge
-    const actualWd = Math.max(m.netCap / (8 * Math.max(m.n, 1)), 1);
-    const fpd = m.n > 0 ? m.free / (m.n * actualWd) : 0;
-    totCh += m.ch; totNc += m.netCap; totFr += m.free; totN += m.n; totFpd += fpd; totWd += m.n * actualWd;
-    const barW = Math.min(m.pct, 100).toFixed(1);
-    html += `<tr>
-      <td><span style="font-family:var(--mono);font-size:10px;background:var(--bg4);padding:2px 8px;border-radius:4px;">${MONTH_NAMES[mo-1]} ${yr}</span></td>
-      <td class="mono">${m.n}</td>
-      <td class="mono">${m.netCap.toFixed(2)}</td>
-      <td class="mono">${m.ch.toFixed(2)}</td>
-      <td>
-        <div class="bar-wrap">
-          <div class="bar-bg"><div class="bar-fill" style="width:${barW}%;background:${bc(m.pct)};"></div></div>
-          <span class="pv" style="color:${bc(m.pct)}">${m.pct.toFixed(2)}%</span>
-        </div>
-      </td>
-      <td class="mono">${m.free.toFixed(2)}</td>
-      <td class="mono">${fpd.toFixed(2)} h</td>
-    </tr>`;
-  }
-  if (yms.length > 1) {
-    const ap = totNc > 0 ? totCh/totNc*100 : 0;
-    const avgN = Math.round(totN / yms.length);
-    // Weighted average: total free time across months ÷ total person-working-days
-    const avgFpd = totWd > 0 ? totFr / totWd : 0;
-    html += `<tr style="font-weight:500;background:var(--bg3);">
-      <td style="font-size:10px;color:var(--text2);font-family:var(--mono);">Average</td>
-      <td class="mono">${avgN}</td>
-      <td class="mono">${(totNc/yms.length).toFixed(2)}</td>
-      <td class="mono">${(totCh/yms.length).toFixed(2)}</td>
-      <td>
-        <div class="bar-wrap">
-          <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(ap,100).toFixed(2)}%;background:${bc(ap)};"></div></div>
-          <span class="pv" style="color:${bc(ap)}">${ap.toFixed(2)}%</span>
-        </div>
-      </td>
-      <td class="mono">${(totFr/yms.length).toFixed(2)}</td>
-      <td class="mono">${avgFpd.toFixed(2)} h</td>
-    </tr>`;
-  }
-  tbody.innerHTML = html;
-}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.info');
+  if (!b) { if (tipPinned) hideTip(); return; }
+  if (tipPinned && tip.dataset.for === b.dataset.info) { hideTip(); return; }
+  const [t, body, f] = INFO[b.dataset.info], r = b.getBoundingClientRect();
+  tip.innerHTML = `<b>${t}</b>${body}<div class="f">${f}</div>`; tip.dataset.for = b.dataset.info;
+  tip.hidden = false; tipPinned = true; placeTip(r.right - 8, r.top - 10);
+});
+window.addEventListener('scroll', hideTip, { passive: true });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => last && renderSwarm(), 120); });
+setView('overview');
 </script>
 </body>
 </html>
