@@ -190,8 +190,11 @@ main{padding:18px 24px 48px;display:grid;gap:18px;grid-template-columns:minmax(0
 .cols{position:relative;height:270px;margin:22px 0 0 34px;border-bottom:1px solid var(--line-2)}
 .cols .g{position:absolute;left:0;right:0;border-top:1px solid var(--grid)}
 .cols .g span{position:absolute;right:calc(100% + 9px);top:-9px;font:400 11.5px/18px var(--mono);color:var(--ink-3);white-space:nowrap}
-.cols .g.t{border-top:1.5px dashed var(--green);z-index:2;pointer-events:none}
-.cols .g.t span{color:var(--hi-ink)}
+.cols .g.t{border-top:1.5px dashed var(--navy);z-index:2;pointer-events:none}
+.cols .g.t span{right:auto;left:calc(100% + 7px);top:-15px;font:500 11px/14px var(--sans,inherit);color:var(--ink-2)}
+.cols .g.t b{display:block;font:500 12px/15px var(--mono);color:var(--navy)}
+#ch-monthly .cols,#ch-monthly .xl{margin-right:50px}
+#ch-monthly .col .lbl{z-index:3;padding:1px 3px;margin-bottom:5px;border-radius:5px;background:var(--surface)}
 .cols .bars{position:absolute;inset:0;display:flex;justify-content:space-around}
 .col{flex:1;max-width:96px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;padding:0 5px;position:relative}
 .col:hover{background:linear-gradient(transparent,rgba(var(--accent-rgb),.07))}
@@ -283,6 +286,7 @@ tr.flash td{background:var(--accent-bg)!important}
 @media(max-width:1180px){.top-row{flex-wrap:wrap}.two,.hero{grid-template-columns:minmax(0,1fr)}.hero>div+div{border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:860px){
   #dashboard.on{display:block}
+  #ch-monthly .cols,#ch-monthly .xl{margin-right:42px}#ch-monthly .col{padding:0 2px}#ch-monthly .col .lbl{font-size:9px;letter-spacing:-.06em;padding:0;background:none}#ch-monthly .xl{font-size:10px}
   .side{position:sticky;top:8px;z-index:60;height:auto;max-height:none;margin:8px 10px 0;border-radius:20px;overflow:visible;display:block}
   .side .brandline{border:0;padding:9px 10px 9px 14px}
   .side-m{display:flex;gap:6px;margin-left:auto}
@@ -1562,7 +1566,9 @@ const grid = (vals, max, fmt) => vals.map(v => `<div class="g" style="bottom:${v
 
 function renderMonthly() {
   const yms = Object.keys(last.monthMap).map(Number).sort((a, b) => a - b);
-  $('ch-monthly').innerHTML = `<div class="cols">${grid([0, 25, 50, 75, 100], 100, v => v + '%')}<div class="g t" style="bottom:65%"><span>65%</span></div><div class="bars">${yms.map(ym => {
+  // the line is the result of everything selected (hours, not an average of the monthly percentages), the same as Avg. chargeability
+  const sum = yms.reduce((a, y) => [a[0] + last.monthMap[y].ch, a[1] + last.monthMap[y].netCap], [0, 0]), avg = sum[1] > 0 ? sum[0] / sum[1] * 100 : null;
+  $('ch-monthly').innerHTML = `<div class="cols">${grid([0, 25, 50, 75, 100], 100, v => v + '%')}${avg === null ? '' : `<div class="g t" data-k="avg" style="bottom:${Math.min(avg, 100)}%"><span>Avg<b>${avg.toFixed(1)}%</b></span></div>`}<div class="bars">${yms.map(ym => {
     const m = last.monthMap[ym];
     return `<div class="col" ${tipAttr(`<b>${mName(ym)}</b>${tipRow('Chargeability', f2(m.pct) + '%')}${tipRow('Chargeable', f2(m.ch) + ' h')}${tipRow('Net capacity', f2(m.netCap) + ' h')}${tipRow('People', m.n)}`)}><span class="lbl" data-k="${ym}" style="bottom:${Math.min(m.pct, 100)}%">${m.n ? m.pct.toFixed(1) : '–'}</span><span class="b" data-k="${ym}" style="height:${Math.min(m.pct, 100)}%;background-color:${BAND[band(m.pct)].col}"></span></div>`;
   }).join('')}</div></div><div class="xl">${yms.map(y => `<span>${mName(y)}</span>`).join('')}</div>${bandLegend(false)}`;
@@ -1822,7 +1828,7 @@ const CAP = 'Net capacity = logged hours − vacation − holiday − leave<br>C
 const INFO = {
   charge: ['Avg. chargeability', 'Share of net capacity spent on billable client work, weighted by hours across everyone selected. Anyone who leads a team is left out, unless Team leads is selected.', CAP],
   breakdown: ['How hours are sorted', 'Chargeable: client projects. Training: attending or delivering training. Internal: project numbers starting with P. Free time: Admin, On Bench and idle time. Holiday, leave (authorised, paid, sick) and vacation are time off and reduce net capacity.', 'Free time = net capacity − chargeable − training − internal'],
-  monthly: ['Chargeability by month', 'Weighted average for the selected teams in each month. The dashed line marks 65%, where the High band starts.', CAP],
+  monthly: ['Chargeability by month', 'Weighted average for the selected teams in each month. The dashed line is the average for the selected months, teams and people. It is weighted by hours, so it equals Avg. chargeability at the top.', CAP],
   teams: ['Team comparison', 'Highest to lowest for the selected period. Team results never include people who lead a team themselves, whichever people are shown. With more than 10 teams, the top 5 and bottom 5 are shown. Teams with one active person are left out. Select a team to see its people.', CAP],
   teamgrid: ['Teams by month', 'Team results never include people who lead a team themselves. Each coloured cell is the month’s chargeability in percent: green from 65, amber 50 to 64, red under 50.', CAP],
   swarm: ['Spread of individual chargeability', 'Each dot is one person, placed by chargeability for the period. Select a dot to jump to the person in the table. Overtime means more chargeable hours than the standard Monday to Friday, 8-hour capacity after time off.', CAP],
@@ -1859,7 +1865,7 @@ const Motion = (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)'), MS = 350, ease = t => 1 - Math.pow(1 - t, 3);
   const shown = el => !!(el && el.offsetParent) && !document.hidden;
   // Plain HTML bars: [selector, style property]. Each element carries data-k, its name within the chart.
-  const BARS = [['.ribbon i', 'flexGrow'], ['.col .b', 'height'], ['.col .lbl', 'bottom'], ['.tr .bar i', 'width'], ['.stk', 'height'], ['.stk i', 'flexGrow'], ['.mv i', 'left'], ['.mv i', 'width'], ['.mv b', 'left']];
+  const BARS = [['.ribbon i', 'flexGrow'], ['.col .b', 'height'], ['.col .lbl', 'bottom'], ['.cols .g.t', 'bottom'], ['.tr .bar i', 'width'], ['.stk', 'height'], ['.stk i', 'flexGrow'], ['.mv i', 'left'], ['.mv i', 'width'], ['.mv b', 'left']];
   const each = (root, f) => BARS.forEach(([sel, prop]) => root.querySelectorAll(sel).forEach(e => f(e, prop, prop + '|' + sel + '|' + e.dataset.k)));
   function play(list) {
     if (!list.length) return;
