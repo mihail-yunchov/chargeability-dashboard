@@ -65,6 +65,7 @@ button{cursor:pointer;background:none;border:0}
 .up-notes{list-style:none;padding:20px 18px 10px;display:grid;gap:9px;color:var(--ink-2);font-size:13px}
 .up-notes b{color:var(--ink);font-weight:600}
 .rules-note{margin:12px 24px 0;padding:11px 16px;border-radius:14px;background:var(--mid-bg,var(--amber-bg));color:var(--mid-ink,var(--ink));font-size:13px}
+.dt{color:var(--ink-3);font-weight:400;font-size:.88em;white-space:nowrap}
 .seg.rules em{font-style:normal;color:var(--ink-3);font-size:12.5px;align-self:center;padding:0 4px 0 8px}
 .file-warn{margin:12px 24px 0;padding:14px 16px;border-radius:14px;background:var(--lo-bg);color:var(--lo-ink);font-size:13px;white-space:pre-line}
 .up-err{margin:14px 4px 0;padding:14px 16px;border-radius:14px;background:var(--lo-bg);color:var(--lo-ink);font-size:13px;white-space:pre-line}
@@ -760,6 +761,7 @@ function buildHierarchyDropdownOptions() {
 
 // ─── UI HELPERS ─────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
+const direct = t => t.direct ? ` <span class="dt">${t.direct}</span>` : '';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean = v => Math.abs(v) < 0.005 ? 0 : v;
 const f2 = v => clean(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1137,6 +1139,10 @@ function setMaps() {
     const ti = own[k] ?? byName[TABLEAU.teamOf[k]] ?? personTeamMap[k];   // a team lead belongs to their own team
     if (ti !== undefined) tableau[k] = ti;
   });
+  TEAMS.forEach((t, i) => {
+    const m = Object.keys(personTeamMap).filter(k => personTeamMap[k] === i), subs = m.filter(k => tlSet.has(k)).length;
+    t.direct = subs > 0 && subs < m.length ? 'direct team' : '';
+  });
   const list = m => { const o = TEAMS.map(() => []); Object.entries(m).forEach(([k, i]) => { const [fn, ln] = k.split('|'); o[i].push({ fn, ln }); }); return o; };
   maps = { standard: personTeamMap, tableau, leads: tlSet, members: { standard: list(personTeamMap), tableau: list(tableau) } };
 }
@@ -1173,7 +1179,7 @@ function rulesGaps() {
 }
 const CALC_NOTE = {
   standard: "Net capacity is all logged hours minus vacation, company holiday and leave. Free time is net capacity minus chargeable, training and internal project hours. Anyone who leads a team is never part of a team's result; switch to Team leads to see them on their own.",
-  tableau: 'Net capacity is all logged hours minus vacation, company holiday and leave. Free time is net capacity minus chargeable, training and internal project hours. Under the Tableau rules a team lead is part of their own team, and On Bench (18-069151) is chargeable.'
+  tableau: 'Net capacity is all logged hours minus vacation, company holiday and leave. Free time is net capacity minus chargeable, training and internal project hours. Under the Tableau rules a team lead is part of their own team; switch to Team leads to see only them. On Bench (18-069151) is chargeable.'
 };
 
 function processData(rows) {
@@ -1305,7 +1311,8 @@ function buildHierarchySelect() {
 let scope = 'team';
 function scopeKeys() {
   const o = { team: new Set(), leads: new Set() };
-  Object.entries(personTeamMap).forEach(([k, ti]) => { if (activeTeams.has(ti)) o[tlSet.has(k) ? 'leads' : 'team'].add(k); });
+  const T = rules === 'tableau';   // under the Tableau rules a lead is in both: part of the team, and one of the leads
+  Object.entries(personTeamMap).forEach(([k, ti]) => { if (!activeTeams.has(ti)) return; const lead = maps.leads.has(k); if (lead) o.leads.add(k); if (T || !lead) o.team.add(k); });
   return o;
 }
 const picked = () => activePerson || (scope === 'leads' ? scopeKeys().leads : null);
@@ -1314,7 +1321,7 @@ function renderScope() {
   const k = scopeKeys(), el = $('scope-filter');
   el.hidden = !k.leads.size;
   el.innerHTML = [['team', 'Team'], ['leads', 'Team leads']].map(([id, l]) =>
-    `<button class="f-btn ${!activePerson && scope === id ? 'all-active' : ''}" data-scope="${id}" aria-pressed="${!activePerson && scope === id}" ${k[id].size ? '' : 'disabled'}>${l} <span class="num">${k[id].size}</span></button>`).join('');
+    `<button class="f-btn ${!activePerson && scope === id ? 'all-active' : ''}" data-scope="${id}" aria-pressed="${!activePerson && scope === id}" title="${id === 'leads' ? 'Only the team leads' : rules === 'tableau' ? 'Everyone in the team, with the team lead' : 'Everyone in the team, without people who lead a team'}" ${k[id].size ? '' : 'disabled'}>${l} <span class="num">${k[id].size}</span></button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => {
     scope = b.dataset.scope; activePerson = null; bandFilter = null; syncPersonBtns(); update();
     document.querySelector(`#scope-filter [data-scope="${scope}"]`).focus();
@@ -1340,7 +1347,7 @@ function buildTeamFilters() {
   TEAMS.map((t, ti) => ({ t, ti })).sort((a, b) => a.t.tlLn.localeCompare(b.t.tlLn)).forEach(({ t, ti }) => {
     const b = document.createElement('button');
     b.setAttribute('role', 'checkbox'); b.dataset.ti = ti; b.dataset.q = t.label.toLowerCase();
-    b.innerHTML = `<span class="box"></span><span>${esc(t.displayLabel)}${t.isExternal ? '<span class="ext">EXT</span>' : ''}</span><span class="n num">${t.members.length}</span>`;
+    b.innerHTML = `<span class="box"></span><span>${esc(t.displayLabel)}${direct(t)}${t.isExternal ? '<span class="ext">EXT</span>' : ''}</span><span class="n num">${t.members.length}</span>`;
     b.title = t.label;
     b.onclick = () => toggleTeam(ti);
     c.appendChild(b);
@@ -1356,7 +1363,7 @@ function syncTeamBtns() {
   if (all) return;
   const label = document.createElement('span'); label.textContent = 'Teams'; c.appendChild(label);
   const ids = [...activeTeams].sort((a, b) => TEAMS[a].tlLn.localeCompare(TEAMS[b].tlLn));
-  ids.slice(0, 12).forEach(ti => { const b = btn(TEAMS[ti].displayLabel, 'chip x', () => toggleTeam(ti)); b.setAttribute('aria-label', 'Remove ' + TEAMS[ti].label); c.appendChild(b); });
+  ids.slice(0, 12).forEach(ti => { const b = btn(TEAMS[ti].displayLabel + (TEAMS[ti].direct ? ' · ' + TEAMS[ti].direct : ''), 'chip x', () => toggleTeam(ti)); b.setAttribute('aria-label', 'Remove ' + TEAMS[ti].label); c.appendChild(b); });
   if (ids.length > 12) { const s = document.createElement('span'); s.textContent = '+' + (ids.length - 12) + ' more'; c.appendChild(s); }
   c.appendChild(btn('Clear', 'link', () => setTeams(new Set(TEAMS.map((_, i) => i)))));
 }
@@ -1653,7 +1660,7 @@ function openTeam(ti) { setTeams(new Set([ti])); bandFilter = null; renderShell(
 
 function renderTeams() {
   const { rows, hidden } = rankedTeams(), dl = last.delta;
-  const row = ({ t, ti, s }) => `<button class="tr" data-ti="${ti}" ${tipAttr(`<b>${esc(t.label)}</b>${tipRow('Chargeability', f2(s.pct) + '%')}${tipRow('Chargeable', f2(s.ch) + ' h')}${tipRow('Net capacity', f2(s.netCap) + ' h')}${tipRow('People', s.n)}`)}><span class="nm">${esc(t.displayLabel)}${t.isExternal ? '<span class="ext">EXT</span>' : ''}</span><span class="bar"><i data-k="${ti}" style="width:${Math.min(s.pct, 100)}%;background-color:${BAND[band(s.pct)].col}"></i></span><span class="num">${f2(s.pct)}%</span></button>`;
+  const row = ({ t, ti, s }) => `<button class="tr" data-ti="${ti}" ${tipAttr(`<b>${esc(t.label)}</b>${tipRow('Chargeability', f2(s.pct) + '%')}${tipRow('Chargeable', f2(s.ch) + ' h')}${tipRow('Net capacity', f2(s.netCap) + ' h')}${tipRow('People', s.n)}`)}><span class="nm">${esc(t.displayLabel)}${direct(t)}${t.isExternal ? '<span class="ext">EXT</span>' : ''}</span><span class="bar"><i data-k="${ti}" style="width:${Math.min(s.pct, 100)}%;background-color:${BAND[band(s.pct)].col}"></i></span><span class="num">${f2(s.pct)}%</span></button>`;
   $('ch-teams').innerHTML = !rows.length ? '<div class="empty">This selection has only team leads. Choose their name under View to include the teams below them.</div>'
     : rows.length <= 10 ? rows.map(row).join('')
     : rows.slice(0, 5).map(row).join('') + `<div class="gap">${rows.length - 10} teams between ${f2(rows[rows.length - 5].s.pct)}% and ${f2(rows[4].s.pct)}%</div>` + rows.slice(-5).map(row).join('');
@@ -1663,8 +1670,8 @@ function renderTeams() {
   const yms = [...activeMonths].sort((a, b) => a - b);
   $('team-sub').textContent = `${rows.length} ${rows.length === 1 ? 'team' : 'teams'}, highest first. Select a row to see its people.` + (hidden ? ` ${hidden} with one active person not shown.` : '');
   $('team-table').innerHTML = !rows.length ? '<div class="empty">This selection has only team leads. Choose their name under View to include the teams below them.</div>'
-    : `<table><thead><tr><th>Team lead</th><th>People</th><th>Chargeability</th>${dl.label ? `<th title="Percentage points">${dl.label}</th>` : ''}${yms.map(y => `<th class="hc">${mName(y)}</th>`).join('')}<th>Chargeable (h)</th><th>Net capacity (h)</th></tr></thead><tbody>${rows.map(({ t, ti, s }) =>
-      `<tr class="go" data-ti="${ti}"><td><button><b>${esc(t.label)}</b></button>${t.isExternal ? '<span class="ext">EXT</span>' : ''}</td><td class="num">${s.n}</td><td>${pctCell(s.pct)}</td>${dl.label ? `<td>${chg(changeOf(last.teamAll[ti], dl.cur, dl.prev))}</td>` : ''}${yms.map(y => {
+    : `<table><thead><tr><th>Team of</th><th>People</th><th>Chargeability</th>${dl.label ? `<th title="Percentage points">${dl.label}</th>` : ''}${yms.map(y => `<th class="hc">${mName(y)}</th>`).join('')}<th>Chargeable (h)</th><th>Net capacity (h)</th></tr></thead><tbody>${rows.map(({ t, ti, s }) =>
+      `<tr class="go" data-ti="${ti}"><td><button><b>${esc(t.label)}</b>${direct(t)}</button>${t.isExternal ? '<span class="ext">EXT</span>' : ''}</td><td class="num">${s.n}</td><td>${pctCell(s.pct)}</td>${dl.label ? `<td>${chg(changeOf(last.teamAll[ti], dl.cur, dl.prev))}</td>` : ''}${yms.map(y => {
         const c = (last.teamMonth[ti] || {})[y];
         if (!c || c.nc <= 0) return '<td class="hc"><span class="cell na">–</span></td>';
         const p = c.ch / c.nc * 100;
@@ -1678,7 +1685,7 @@ const pctCell = (pct, isOT) => `<span class="pc"><span class="bar"><i style="wid
 const MIN_H = 40;   // hours of net capacity needed in both months, so a few days of work do not top the list
 function renderChanges() {
   const { cur, prev, label } = last.delta, byTeam = !picked_ && rankedTeams().rows.length > 1;
-  const src = byTeam ? rankedTeams().rows.map(({ t, ti }) => ({ name: t.displayLabel, full: t.label, ti, m: last.teamAll[ti] }))
+  const src = byTeam ? rankedTeams().rows.map(({ t, ti }) => ({ name: t.displayLabel + (t.direct ? ' · ' + t.direct : ''), full: t.label, ti, m: last.teamAll[ti] }))
     : Object.entries(last.personAll).map(([k, m]) => ({ name: k.replace('|', ' '), full: k.replace('|', ' '), key: k, m }));
   const ok = src.filter(x => x.m && x.m[cur] && x.m[prev] && x.m[cur].nc >= MIN_H && x.m[prev].nc >= MIN_H).map(x => ({ ...x, a: pctOf(x.m[prev]), b: pctOf(x.m[cur]), d: changeOf(x.m, cur, prev) }));
   $('changes').hidden = !label || !ok.length;
@@ -1749,7 +1756,7 @@ function renderIndTable() {
       const t = teamOf(p), b = band(p.pct, p.isOT);
       let out = '';
       if (!counted(p) && !tl) { tl = true; out = `<tr class="sep"><td colspan="12">Team leads, excluded from averages</td></tr>`; }
-      const tags = (p.isTL ? '<span class="tag t-tl">TL</span>' : '') + (counted(p) ? `<span class="tag ${b}">${BAND[b].name}</span>` : '')
+      const tags = (maps.leads.has(p.fn + '|' + p.ln) ? '<span class="tag t-tl">TL</span>' : '') + (counted(p) ? `<span class="tag ${b}">${BAND[b].name}</span>` : '')
         + (p.trained >= dynamicThresholds.trainFloor ? '<span class="tag t-tr">Training</span>' : '') + (p.trainer >= dynamicThresholds.coachFloor ? '<span class="tag t-co">Coach</span>' : '');
       return out + `<tr class="${counted(p) ? '' : 'tlr'}" data-key="${esc(p.fn + '|' + p.ln)}"><td><b>${esc(p.fn + ' ' + p.ln)}</b></td><td class="l team-c">${esc((t || {}).label || '')}${t && t.isExternal ? '<span class="ext">EXT</span>' : ''}</td><td>${pctCell(p.pct, p.isOT)}</td><td class="l">${tags}</td><td class="num">${f2(p.netCap)}</td><td class="num">${f2(p.ch)}</td><td class="num">${opt(p.vac)}</td><td class="num">${f2(p.free)}</td><td class="num">${opt(p.trained)}</td><td class="num">${opt(p.trainer)}</td><td class="num">${opt(p.internal)}</td><td class="num">${f2(p.fpd)}</td></tr>`;
     }).join('')}</tbody></table>`;
@@ -1866,11 +1873,11 @@ function buildWorkbook() {
   // 2. Teams
   const { rows } = rankedTeams();
   if (rows.length) {
-    const th = [['Team lead', 28], ['People', 10, '0'], ['Net capacity (h)', 14, HRS], ['Chargeable (h)', 14, HRS], ['Chargeability', 14, PCT], ['Change ' + (label || '') + ' (pp)', 16, PP], ...yms.map(y => [L(y), 10, '0.0%'])];
+    const th = [['Team of', 34], ['People', 10, '0'], ['Net capacity (h)', 14, HRS], ['Chargeable (h)', 14, HRS], ['Chargeability', 14, PCT], ['Change ' + (label || '') + ' (pp)', 16, PP], ...yms.map(y => [L(y), 10, '0.0%'])];
     const t = sheet('Teams', 'Teams by month', $('scope').textContent + '  |  ' + $('period-badge').textContent + (RT ? '  |  Tableau rules: team leads are part of their own team' : '  |  Team results never include people who lead a team'), th, 1);
     rows.forEach(({ t: tm, ti, s: x }) => {
       const r = t.rowCount + 1, mo = last.teamMonth[ti] || {}, d = changeOf(last.teamAll[ti], cur, prev);
-      const row = add(t, [tm.label + (tm.isExternal ? ' (EXT)' : ''), x.n, x.netCap, x.ch, ratio('D' + r, 'C' + r, x.ch, x.netCap), d, ...yms.map(y => mo[y] && mo[y].nc > 0 ? mo[y].ch / mo[y].nc : null)], th.length);
+      const row = add(t, [tm.label + (tm.direct ? ' - ' + tm.direct : '') + (tm.isExternal ? ' (EXT)' : ''), x.n, x.netCap, x.ch, ratio('D' + r, 'C' + r, x.ch, x.netCap), d, ...yms.map(y => mo[y] && mo[y].nc > 0 ? mo[y].ch / mo[y].nc : null)], th.length);
       paint(row.getCell(5), band(x.pct));
       yms.forEach((y, i) => { if (mo[y] && mo[y].nc > 0) paint(row.getCell(7 + i), band(mo[y].ch / mo[y].nc * 100)); });
     });
@@ -1883,7 +1890,7 @@ function buildWorkbook() {
   p.getCell('B4').alignment = p.getCell('C4').alignment = { horizontal: 'left', vertical: 'middle' };
   shown.forEach(([key, x]) => {
     const r = p.rowCount + 1, b = band(x.pct, x.isOT), mo = last.personAll[key] || {}, d = changeOf(mo, cur, prev);
-    const row = add(p, [x.fn + ' ' + x.ln + (x.isTL ? ' (TL)' : ''), (teamOf(x) || {}).label || '', BAND[b].name, x.netCap, x.ch, ratio('E' + r, 'D' + r, x.ch, x.netCap), d, x.free, x.trained, x.trainer, x.internal, x.vac, x.hol, x.leave, ...yms.map(y => mo[y] && mo[y].nc > 0 ? mo[y].ch / mo[y].nc : null)], ph.length);
+    const row = add(p, [x.fn + ' ' + x.ln + (maps.leads.has(key) ? ' (TL)' : ''), (teamOf(x) || {}).label || '', BAND[b].name, x.netCap, x.ch, ratio('E' + r, 'D' + r, x.ch, x.netCap), d, x.free, x.trained, x.trainer, x.internal, x.vac, x.hol, x.leave, ...yms.map(y => mo[y] && mo[y].nc > 0 ? mo[y].ch / mo[y].nc : null)], ph.length);
     paint(row.getCell(3), b); paint(row.getCell(6), b);
     yms.forEach((y, i) => { if (mo[y] && mo[y].nc > 0) paint(row.getCell(15 + i), band(mo[y].ch / mo[y].nc * 100)); });
   });
@@ -1896,14 +1903,14 @@ const CAP = 'Net capacity = logged hours − vacation − holiday − leave<br>C
 const INFO_TABLEAU = {
   charge: ['Avg. chargeability', 'Tableau rules: share of net capacity spent on chargeable work, weighted by hours across everyone selected. Team leads are part of their own team. On Bench counts as chargeable.', CAP],
   breakdown: ['How hours are sorted', 'Tableau rules. Chargeable: client projects and On Bench (18-069151). Training: attending or delivering training. Internal: project numbers starting with P. Free time: Admin and idle time. Holiday, leave and vacation are time off and reduce net capacity.', 'Free time = net capacity − chargeable − training − internal'],
-  teams: ['Team comparison', 'Tableau rules: each team lead is part of their own team, not of their manager’s. Highest to lowest for the selected period. With more than 10 teams, the top 5 and bottom 5 are shown. Teams with one active person are left out. Select a team to see its people.', CAP],
+  teams: ['Team comparison', 'Tableau rules: each team lead is part of their own team, not of their manager’s. Highest to lowest for the selected period. A manager with teams below them has a row “direct team”: the people who report to them without another team lead. With more than 10 teams, the top 5 and bottom 5 are shown. Teams with one active person are left out. Select a team to see its people.', CAP],
   teamgrid: ['Teams by month', 'Tableau rules: each team lead is part of their own team. Each coloured cell is the month’s chargeability in percent: green from 65, amber 50 to 64, red under 50.', CAP]
 };
 const INFO = {
   charge: ['Avg. chargeability', 'Share of net capacity spent on billable client work, weighted by hours across everyone selected. Anyone who leads a team is left out, unless Team leads is selected.', CAP],
   breakdown: ['How hours are sorted', 'Chargeable: client projects. Training: attending or delivering training. Internal: project numbers starting with P. Free time: Admin, On Bench and idle time. Holiday, leave (authorised, paid, sick) and vacation are time off and reduce net capacity.', 'Free time = net capacity − chargeable − training − internal'],
   monthly: ['Chargeability by month', 'Weighted average for the selected teams in each month. The dashed line is the average for the selected months, teams and people. It is weighted by hours, so it equals Avg. chargeability at the top.', CAP],
-  teams: ['Team comparison', 'Highest to lowest for the selected period. Team results never include people who lead a team themselves, whichever people are shown. With more than 10 teams, the top 5 and bottom 5 are shown. Teams with one active person are left out. Select a team to see its people.', CAP],
+  teams: ['Team comparison', 'Highest to lowest for the selected period. Team results never include people who lead a team themselves, whichever people are shown. A manager with teams below them has a row “direct team”: the people who report to them without another team lead. With more than 10 teams, the top 5 and bottom 5 are shown. Teams with one active person are left out. Select a team to see its people.', CAP],
   teamgrid: ['Teams by month', 'Team results never include people who lead a team themselves. Each coloured cell is the month’s chargeability in percent: green from 65, amber 50 to 64, red under 50.', CAP],
   swarm: ['Spread of individual chargeability', 'Each dot is one person, placed by chargeability for the period. Select a dot to jump to the person in the table. Overtime means more chargeable hours than the standard Monday to Friday, 8-hour capacity after time off.', CAP],
   ind: ['Individual performance', 'Select a column heading to sort. Training and Coach mark people well above the usual hours spent attending or delivering training. Free / day is free time per 8 hours of net capacity.', CAP],
