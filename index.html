@@ -64,6 +64,8 @@ button{cursor:pointer;background:none;border:0}
 .drop span{display:block;color:var(--ink-2);margin-top:6px}
 .up-notes{list-style:none;padding:20px 18px 10px;display:grid;gap:9px;color:var(--ink-2);font-size:13px}
 .up-notes b{color:var(--ink);font-weight:600}
+.rules-note{margin:12px 24px 0;padding:11px 16px;border-radius:14px;background:var(--mid-bg,var(--amber-bg));color:var(--mid-ink,var(--ink));font-size:13px}
+.seg.rules em{font-style:normal;color:var(--ink-3);font-size:12.5px;align-self:center;padding:0 4px 0 8px}
 .file-warn{margin:12px 24px 0;padding:14px 16px;border-radius:14px;background:var(--lo-bg);color:var(--lo-ink);font-size:13px;white-space:pre-line}
 .up-err{margin:14px 4px 0;padding:14px 16px;border-radius:14px;background:var(--lo-bg);color:var(--lo-ink);font-size:13px;white-space:pre-line}
 .up-back{margin:14px 4px 4px;color:var(--teal-dk);font-weight:600;font-size:13px;padding:4px 0}
@@ -414,10 +416,12 @@ html[data-mode=dark] .th-seg i{transform:translateX(100%);background:var(--borde
           </div>
         </div>
         <div class="seg" id="scope-filter" role="group" aria-label="People shown" hidden></div>
+        <div class="seg rules" role="group" aria-label="Calculation rules"><em>Rules</em><div id="rules-filter" style="display:contents"></div></div>
       </div>
       <div class="chips" id="team-chips" hidden></div>
       <div class="chips" id="person-row" hidden><span>Person</span><div id="person-filters" style="display:contents"></div></div>
     </div>
+    <div class="rules-note" id="rules-note" role="status" hidden></div>
 
     <main>
       <section class="view" id="v-overview">
@@ -480,7 +484,7 @@ html[data-mode=dark] .th-seg i{transform:translateX(100%);background:var(--borde
           <div class="tw" id="mon-table"></div>
         </div>
       </section>
-      <p class="note">Net capacity is all logged hours minus vacation, company holiday and leave. Free time is net capacity minus chargeable, training and internal project hours. Anyone who leads a team is never part of a team's result; switch to Team leads to see them on their own.</p>
+      <p class="note" id="calc-note"></p>
     </main>
   </div>
 </div>
@@ -802,9 +806,9 @@ function setLoading(on, name) {
 }
 // what is on screen now, so a file that cannot be read leaves it as it was
 let good = null;
-function keepGood() { good = { TEAMS, allData, personTeamMap, tlSet, allPersonKeys, tree: window._managerHierarchy, fileName }; }
+function keepGood() { good = { TEAMS, allData, personTeamMap, tlSet, allPersonKeys, tree: window._managerHierarchy, fileName, maps, extLast, fileCheck }; }
 function showError(msg) {
-  if (good) { ({ TEAMS, allData, personTeamMap, tlSet, allPersonKeys, fileName } = good); window._managerHierarchy = good.tree; }
+  if (good) { ({ TEAMS, allData, allPersonKeys, fileName, maps, extLast, fileCheck } = good); window._managerHierarchy = good.tree; applyRules(rules); }
   setLoading(false); fi.value = '';
   $('up-err').textContent = msg; $('up-err').hidden = false;
 }
@@ -1116,6 +1120,62 @@ function showFileCheck() {
   $('file-warn').textContent = msg.join('\n'); $('file-warn').hidden = !msg.length;
 }
 
+// ─── CALCULATION RULES ──────────────────────────────────────────────────────
+// standard = people who lead a team are never part of a team, On Bench is free time: how much capacity is really free.
+// tableau  = the rules of the BI / Tableau report, checked against it for 8 teams in Dec 2026.
+// Only two things differ: the team of a person and the kind of an hour. Everything after that is the same code.
+const TABLEAU = {
+  benchIsChargeable: /^18-069151/,               // GOH BG On Bench
+  leaveKept: /^authorised leave - paid/i,        // spelling used only in the Outsourcing sheet; not taken off net capacity
+  teamOf: { 'Nikolay|Nakov': 'Mihail Yunchov' }  // reports to someone else in iTime than in Tableau: 'First|Last': 'Team lead'
+};
+let rules = 'standard', maps = { standard: {}, tableau: {}, leads: new Set(), members: {} }, extLast = null;
+function setMaps() {
+  const own = {}, byName = {}, tableau = {};
+  TEAMS.forEach((t, i) => { own[t.tlFn + '|' + t.tlLn] = i; byName[t.label] = i; });
+  allPersonKeys.forEach(k => {
+    const ti = own[k] ?? byName[TABLEAU.teamOf[k]] ?? personTeamMap[k];   // a team lead belongs to their own team
+    if (ti !== undefined) tableau[k] = ti;
+  });
+  const list = m => { const o = TEAMS.map(() => []); Object.entries(m).forEach(([k, i]) => { const [fn, ln] = k.split('|'); o[i].push({ fn, ln }); }); return o; };
+  maps = { standard: personTeamMap, tableau, leads: tlSet, members: { standard: list(personTeamMap), tableau: list(tableau) } };
+}
+function applyRules(id) {
+  rules = id; const T = id === 'tableau';
+  personTeamMap = maps[id]; tlSet = T ? new Set() : maps.leads;
+  TEAMS.forEach((t, i) => { t.members = maps.members[id][i]; });
+  for (const r of allData) { r.cat = T ? r.catT : r.catS; r.teamIdx = personTeamMap[r.key] ?? -1; r.isTL = tlSet.has(r.key); }
+}
+function setRules(id) {
+  if (id === rules) return;
+  applyRules(id); bandFilter = null;
+  const one = activeTeams.size === 1 && TEAMS.length > 1;
+  buildTeamFilters(); if (one) buildPersonFilters([...activeTeams][0]);
+  resetScope(); update();
+}
+function renderRules() {
+  const el = $('rules-filter'), T = rules === 'tableau';
+  el.innerHTML = [['standard', 'Standard', 'Team leads are not part of their team. On Bench is free time.'], ['tableau', 'Tableau', 'Same rules as the Tableau report: team leads are part of their team, On Bench is chargeable.']].map(([id, l, t]) =>
+    `<button class="f-btn ${rules === id ? 'all-active' : ''}" data-rules="${id}" aria-pressed="${rules === id}" title="${t}">${l}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { setRules(b.dataset.rules); $('rules-filter').querySelector(`[data-rules="${rules}"]`).focus(); });
+  $('rules-note').hidden = !T; $('calc-note').textContent = CALC_NOTE[rules];
+  if (T) $('rules-note').innerHTML = `<b>Tableau rules.</b> Team leads count in their own team and On Bench counts as chargeable.${rulesGaps().map(g => ' ' + g).join('')}`;
+}
+// What in the loaded file can still make the numbers differ from Tableau for the selected months and teams
+function rulesGaps() {
+  const day = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), ymOf = d => d.getFullYear() * 100 + d.getMonth() + 1;
+  const closed = d => { const e = new Date(d); do e.setDate(e.getDate() + 1); while (e.getDay() % 6 === 0); return e.getMonth() !== d.getMonth(); };   // no working day left in that month
+  const months = [...activeMonths], end = fileCheck.last, out = [];
+  if (!extLast) out.push('This file has no Outsourcing sheet, so teams with external people can differ.');
+  else if ([...activeTeams].some(i => TEAMS[i].isExternal) && months.some(m => m > ymOf(extLast) || (m === ymOf(extLast) && !closed(extLast)))) out.push(`External people are in the file only up to ${day(extLast)}, so later months of their teams can differ.`);
+  if (months.includes(ymOf(end)) && !closed(end)) out.push(`The file ends on ${day(end)}, so ${mName(ymOf(end))} is not complete.`);
+  return out;
+}
+const CALC_NOTE = {
+  standard: "Net capacity is all logged hours minus vacation, company holiday and leave. Free time is net capacity minus chargeable, training and internal project hours. Anyone who leads a team is never part of a team's result; switch to Team leads to see them on their own.",
+  tableau: 'Net capacity is all logged hours minus vacation, company holiday and leave. Free time is net capacity minus chargeable, training and internal project hours. Under the Tableau rules a team lead is part of their own team, and On Bench (18-069151) is chargeable.'
+};
+
 function processData(rows) {
   // Dates first: the order of day and month is read from the file, never assumed (v11)
   const dateProblem = readDates(rows);
@@ -1130,6 +1190,7 @@ function processData(rows) {
     return;
   }
 
+  setMaps();
   // STEP 2: Parse rows into allData
   allData = [];
   for (const row of rows) {
@@ -1165,12 +1226,18 @@ function processData(rows) {
     else if (isOfficeClosure) cat = 'Holiday'; // office closure = same effect as holiday
     else if (isAdmin || isOnBench || isBenchTask) cat = 'Admin';
     else if (isPProject) cat = 'Internal';
-    allData.push({ fn, ln, key, month, year, hours, cat, isTrainer, isTrainee, teamIdx: personTeamMap[key] ?? -1, isTL: tlSet.has(key) });
+    // The same row under the Tableau rules (see CALCULATION RULES)
+    let catT = cat;
+    if (cat === 'Admin' && !isBenchTask && TABLEAU.benchIsChargeable.test(proj)) catT = 'Chargeable';
+    else if (cat === 'Leave' && TABLEAU.leaveKept.test(task)) catT = 'Admin';
+    allData.push({ fn, ln, key, month, year, hours, cat, catS: cat, catT, isTrainer, isTrainee, teamIdx: maps.standard[key] ?? -1, isTL: maps.leads.has(key) });
   }
 
   if (!allData.length) { showError('No data could be parsed from the file.'); return; }
 
   const used = allData.length;
+  extLast = rows.reduce((m, x) => x._source === 'External' && x._date && (!m || x._date > m) ? x._date : m, null);
+  applyRules(rules);
   fileCheck = { rows: rows.length, used, last: rows.reduce((m, x) => x._date && (!m || x._date > m) ? x._date : m, null),
     lost: rows.reduce((t, x) => t + (parseFloat(getCol(x, 'Hours')) || 0), 0) - allData.reduce((t, x) => t + x.hours, 0) };
 
@@ -1311,7 +1378,7 @@ function buildPersonFilters(ti) {
     }); if (key !== null) b.dataset.key = key; c.appendChild(b); };
   add('All', null);
   add(t.displayLabel + ' (TL)', t.tlFn + '|' + t.tlLn);
-  [...t.members].sort((a, b) => a.ln.localeCompare(b.ln)).forEach(m => add(m.fn.charAt(0) + '. ' + m.ln, m.fn + '|' + m.ln));
+  t.members.filter(m => m.fn !== t.tlFn || m.ln !== t.tlLn).sort((a, b) => a.ln.localeCompare(b.ln)).forEach(m => add(m.fn.charAt(0) + '. ' + m.ln, m.fn + '|' + m.ln));
   syncPersonBtns();
 }
 function syncPersonBtns() {
@@ -1485,7 +1552,7 @@ const counted = p => { const k = picked_; return k ? k.has(p.fn + '|' + p.ln) : 
 let picked_ = null;   // cached by update()
 
 function renderAll() {
-  renderScope(); renderCompare(); renderShell();
+  renderScope(); renderRules(); renderCompare(); renderShell();
   Motion.morph($('v-overview'), () => { renderHero(); renderMonthly(); renderTeams(); renderChanges(); });
   renderIndividuals(); Motion.morph($('v-months'), renderMonths);
   countUp();
@@ -1536,7 +1603,7 @@ function renderHero() {
   }
   const pct = s.nc > 0 ? s.ch / s.nc * 100 : 0, train = s.trained + s.trainer, off = s.vac + s.hol + s.leave;
   $('k-charge').innerHTML = pct.toFixed(2) + '<small>%</small>';
-  const who = activePerson ? $('scope').textContent : scope === 'leads' ? 'Team leads only' : 'Team leads excluded';
+  const who = activePerson ? $('scope').textContent : scope === 'leads' ? 'Team leads only' : rules === 'tableau' ? 'Tableau rules, team leads included' : 'Team leads excluded';
   $('k-charge-sub').textContent = who;
   document.querySelectorAll('.who').forEach(e => e.textContent = who);
   const dl = last.delta, hd = changeOf(last.shownMonth, dl.cur, dl.prev);
@@ -1545,7 +1612,7 @@ function renderHero() {
   $('k-pin').style.left = Math.min(pct, 100) + '%';
   $('k-net').textContent = fh(s.nc) + ' h';
   const parts = [
-    ['Chargeable', s.ch, 'background-color:var(--c-ch)', '', 'Billable project time'],
+    ['Chargeable', s.ch, 'background-color:var(--c-ch)', '', rules === 'tableau' ? 'Client projects and On Bench' : 'Billable project time'],
     ['Training', train, 'background-color:var(--c-tr)', '', `Trained ${fn(s.trained)} h, trainer ${fn(s.trainer)} h`],
     ['Internal projects', s.internal, 'background-color:var(--c-in)', '', 'P-project hours, not billable'],
     ['Free time', s.free, '', 'hatch', 'Admin and idle']
@@ -1734,7 +1801,7 @@ async function exportExcel() {
   try {
     await loadExcel();
     const wb = buildWorkbook(), buf = await wb.xlsx.writeBuffer();
-    const name = ['Chargeability', activeTeams.size === TEAMS.length && !activePerson ? 'All teams' : $('scope').textContent.replace('Everyone under ', 'Under ').replace('’s team', ' team'), !activePerson && scope === 'leads' ? 'Team leads' : '', $('period-badge').textContent]
+    const name = ['Chargeability', activeTeams.size === TEAMS.length && !activePerson ? 'All teams' : $('scope').textContent.replace('Everyone under ', 'Under ').replace('’s team', ' team'), !activePerson && scope === 'leads' ? 'Team leads' : '', rules === 'tableau' ? 'Tableau rules' : '', $('period-badge').textContent]
       .filter(Boolean).join('_').replace(/–/g, '-').replace(/[^\p{L}\p{N}_ .-]/gu, '').replace(/\s+/g, ' ') + '.xlsx';
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -1774,7 +1841,7 @@ function buildWorkbook() {
   }
   function total(row, n) { for (let i = 1; i <= n; i++) { const c = row.getCell(i); c.font = font({ bold: true }); c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF1F8' } }; } }
   const shown = Object.entries(last.personStats).filter(([, p]) => counted(p)).sort((a, b) => b[1].pct - a[1].pct);
-  const who = $('scope').textContent + (activePerson ? '' : scope === 'leads' ? ', team leads only' : ', team leads excluded');
+  const RT = rules === 'tableau', who = $('scope').textContent + (activePerson ? '' : scope === 'leads' ? ', team leads only' : RT ? ', team leads included' : ', team leads excluded') + (RT ? '  |  Tableau rules' : '');
   const sub = who + '  |  ' + $('period-badge').textContent;
 
   // 1. Summary by month
@@ -1792,6 +1859,7 @@ function buildWorkbook() {
     const notes = ['Net capacity = logged hours − vacation − holiday − leave. Chargeability = chargeable ÷ net capacity.',
       'Change (pp) = difference in chargeability in percentage points' + (last.delta.fixed ? ' against ' + L(prev) : ' against the calendar month before') + ', for the people shown.',
       'High is 65% and above, Mid 50 to 64%, Low under 50%.', 'Source: ' + fileName + '. Exported ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'];
+    if (RT) notes.unshift(['Tableau rules: team leads count in their own team and On Bench counts as chargeable.', ...rulesGaps()].join(' '));
     notes.forEach((t, i) => { const c = s.getCell(r + 2 + i, 1); c.value = t; c.font = font({ size: 10, color: { argb: 'FF66729A' } }); });
   }
 
@@ -1799,7 +1867,7 @@ function buildWorkbook() {
   const { rows } = rankedTeams();
   if (rows.length) {
     const th = [['Team lead', 28], ['People', 10, '0'], ['Net capacity (h)', 14, HRS], ['Chargeable (h)', 14, HRS], ['Chargeability', 14, PCT], ['Change ' + (label || '') + ' (pp)', 16, PP], ...yms.map(y => [L(y), 10, '0.0%'])];
-    const t = sheet('Teams', 'Teams by month', $('scope').textContent + '  |  ' + $('period-badge').textContent + '  |  Team results never include people who lead a team', th, 1);
+    const t = sheet('Teams', 'Teams by month', $('scope').textContent + '  |  ' + $('period-badge').textContent + (RT ? '  |  Tableau rules: team leads are part of their own team' : '  |  Team results never include people who lead a team'), th, 1);
     rows.forEach(({ t: tm, ti, s: x }) => {
       const r = t.rowCount + 1, mo = last.teamMonth[ti] || {}, d = changeOf(last.teamAll[ti], cur, prev);
       const row = add(t, [tm.label + (tm.isExternal ? ' (EXT)' : ''), x.n, x.netCap, x.ch, ratio('D' + r, 'C' + r, x.ch, x.netCap), d, ...yms.map(y => mo[y] && mo[y].nc > 0 ? mo[y].ch / mo[y].nc : null)], th.length);
@@ -1825,6 +1893,12 @@ function buildWorkbook() {
 
 // ─── TOOLTIPS ───────────────────────────────────────────────────────────────
 const CAP = 'Net capacity = logged hours − vacation − holiday − leave<br>Chargeability = chargeable ÷ net capacity';
+const INFO_TABLEAU = {
+  charge: ['Avg. chargeability', 'Tableau rules: share of net capacity spent on chargeable work, weighted by hours across everyone selected. Team leads are part of their own team. On Bench counts as chargeable.', CAP],
+  breakdown: ['How hours are sorted', 'Tableau rules. Chargeable: client projects and On Bench (18-069151). Training: attending or delivering training. Internal: project numbers starting with P. Free time: Admin and idle time. Holiday, leave and vacation are time off and reduce net capacity.', 'Free time = net capacity − chargeable − training − internal'],
+  teams: ['Team comparison', 'Tableau rules: each team lead is part of their own team, not of their manager’s. Highest to lowest for the selected period. With more than 10 teams, the top 5 and bottom 5 are shown. Teams with one active person are left out. Select a team to see its people.', CAP],
+  teamgrid: ['Teams by month', 'Tableau rules: each team lead is part of their own team. Each coloured cell is the month’s chargeability in percent: green from 65, amber 50 to 64, red under 50.', CAP]
+};
 const INFO = {
   charge: ['Avg. chargeability', 'Share of net capacity spent on billable client work, weighted by hours across everyone selected. Anyone who leads a team is left out, unless Team leads is selected.', CAP],
   breakdown: ['How hours are sorted', 'Chargeable: client projects. Training: attending or delivering training. Internal: project numbers starting with P. Free time: Admin, On Bench and idle time. Holiday, leave (authorised, paid, sick) and vacation are time off and reduce net capacity.', 'Free time = net capacity − chargeable − training − internal'],
@@ -1853,7 +1927,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('.info');
   if (!b) { if (tipPinned) hideTip(); return; }
   if (tipPinned && tip.dataset.for === b.dataset.info) { hideTip(); return; }
-  const [t, body, f] = INFO[b.dataset.info], r = b.getBoundingClientRect();
+  const [t, body, f] = (rules === 'tableau' && INFO_TABLEAU[b.dataset.info]) || INFO[b.dataset.info], r = b.getBoundingClientRect();
   tip.innerHTML = `<b>${t}</b>${body}<div class="f">${f}</div>`; tip.dataset.for = b.dataset.info;
   tip.hidden = false; tipPinned = true; placeTip(r.right - 8, r.top - 10);
 });
