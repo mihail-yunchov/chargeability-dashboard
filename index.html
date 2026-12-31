@@ -64,6 +64,7 @@ button{cursor:pointer;background:none;border:0}
 .drop span{display:block;color:var(--ink-2);margin-top:6px}
 .up-notes{list-style:none;padding:20px 18px 10px;display:grid;gap:9px;color:var(--ink-2);font-size:13px}
 .up-notes b{color:var(--ink);font-weight:600}
+.file-warn{margin:12px 24px 0;padding:14px 16px;border-radius:14px;background:var(--lo-bg);color:var(--lo-ink);font-size:13px;white-space:pre-line}
 .up-err{margin:14px 4px 0;padding:14px 16px;border-radius:14px;background:var(--lo-bg);color:var(--lo-ink);font-size:13px;white-space:pre-line}
 .up-back{margin:14px 4px 4px;color:var(--teal-dk);font-weight:600;font-size:13px;padding:4px 0}
 .loadbar{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin:22px auto 0;width:220px}
@@ -96,6 +97,7 @@ button{cursor:pointer;background:none;border:0}
 .side-foot{margin-top:auto;padding:14px 16px 16px;background:var(--side-foot)}
 .side-foot small{display:block;font-size:11.5px;color:#fff}
 .side-foot b{display:block;font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:10px}
+#file-check{margin:-6px 0 10px}#file-check:empty{display:none}
 .side-foot button{width:100%;border-radius:12px;padding:9px;background:#fff;color:#182f70;font-weight:600;font-size:13px}
 .side-foot button:hover{background:#eef4ff}.side-foot button:active{transform:scale(.97)}
 .side-foot :focus-visible,.side :focus-visible{outline-color:#fff}
@@ -386,10 +388,11 @@ html[data-mode=dark] .th-seg i{transform:translateX(100%);background:var(--borde
     </nav>
     <h2>People by performance band</h2>
     <div class="bands" id="bands"></div>
-    <div class="side-foot"><small>Loaded file</small><b id="file-name">—</b><button onclick="triggerReload()">Load new file</button></div>
+    <div class="side-foot"><small>Loaded file</small><b id="file-name">—</b><small id="file-check"></small><button onclick="triggerReload()">Load new file</button></div>
   </aside>
 
   <div>
+    <div class="file-warn" id="file-warn" role="alert" hidden></div>
     <header class="top">
       <div class="top-row"><h1 id="view-title">Overview</h1><span class="scope" id="scope"></span><span class="period num" id="period-badge"></span><div class="ctl cmp" id="cmp" role="group" aria-label="Compare two months" hidden><em>Compare</em><select id="cmp-a" aria-label="Month to compare"></select><em>with</em><select id="cmp-b" aria-label="Compared with"></select></div><button class="ctl" id="export-btn" title="Summary, teams and people for the current selection"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1.500v7.500M4 6.500l3 3 3-3M1.500 10v2.500h11V10"/></svg><span id="export-t">Export to Excel</span></button><div class="th"><button type="button" class="th-btn" id="th-btn" aria-label="Theme" aria-expanded="false" aria-controls="th-pop" title="Theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-1.9 0-1.300-1-1.700-1-2.800 0-1 .8-1.800 1.900-1.800H17a4 4 0 0 0 4-4C21 6.400 17 3 12 3z"/><circle cx="7.500" cy="11.500" r=".9"/><circle cx="10.500" cy="7.500" r=".9"/><circle cx="15.500" cy="8" r=".9"/></svg></button>
 <div class="th-pop" id="th-pop" hidden><div class="th-seg" role="group" aria-label="Appearance"><i aria-hidden="true"></i><button type="button" data-mode="light">Light</button><button type="button" data-mode="dark">Dark</button></div>
@@ -585,11 +588,11 @@ function consolidatePeople(rows) {
     if (!fn || !ln) return;
     const key = fn + '|' + ln;
     const mgr = toTitleCase(String(getCol(row, 'Direct Manager', 'DirectManager', 'Manager') || '').trim());
-    const d = new Date(String(getCol(row, 'Date') || '').trim());
+    const d = row._date;
     const st = stats[key] || (stats[key] = { fn, ln, mgrs: new Set(), min: Infinity, max: -Infinity, src: new Set() });
     if (mgr) st.mgrs.add(mgr);
     st.src.add(row._source || 'Internal');
-    if (!isNaN(d)) { const t = d.getTime(); if (t < st.min) st.min = t; if (t > st.max) st.max = t; }
+    if (d) { const t = d.getTime(); if (t < st.min) st.min = t; if (t > st.max) st.max = t; }
   });
 
   const remap = {}; // "oldKey" -> "newKey"
@@ -1068,7 +1071,51 @@ function parseXLSXPlain(file) {
   reader.readAsArrayBuffer(file);
 }
 // ─── DATA PROCESSING ────────────────────────────────────────────────────────
+// iTime writes dates as day-month or month-day, depending on the settings it was exported with.
+// A number above 12 shows which one it is. Decided per sheet, for all its rows together.
+const DATE_PARTS = /^(\d{1,4})[-\/.](\d{1,2})[-\/.](\d{1,4})(?:\s|T|$)/;
+function readDates(rows) {
+  const sheets = {};
+  for (const row of rows) {
+    row._date = null;
+    const m = String(getCol(row, 'Date') || '').trim().match(DATE_PARTS);
+    row._dp = m && [+m[1], +m[2], +m[3]];
+    if (!m || m[1].length === 4) continue;
+    const s = sheets[row._sheetName || ''] ||= { a: 0, b: 0 };
+    s.a = Math.max(s.a, +m[1]); s.b = Math.max(s.b, +m[2]);
+  }
+  for (const s of Object.values(sheets)) {
+    if (s.a > 12 && s.b > 12) return 'The dates in this file are mixed: some are day-month and some are month-day.\n\nExport the file from iTime again and load it without opening and saving it in Excel.';
+    s.dayFirst = s.a > 12;
+    s.unclear = s.a <= 12 && s.b <= 12;
+  }
+  for (const row of rows) {
+    const p = row._dp; delete row._dp;
+    if (!p) { const d = new Date(String(getCol(row, 'Date') || '').trim()); if (!isNaN(d)) row._date = d; continue; }
+    let [y, m, d] = p;
+    if (p[0] < 1000) { const f = sheets[row._sheetName || ''].dayFirst; y = p[2]; m = f ? p[1] : p[0]; d = f ? p[0] : p[1]; }
+    if (y < 100) y += 2000;
+    const t = new Date(y, m - 1, d);
+    if (t.getMonth() === m - 1 && t.getDate() === d) row._date = t;
+  }
+  dateUnclear = Object.values(sheets).some(s => s.unclear);
+  return '';
+}
+let dateUnclear = false, fileCheck = null;
+// Shows how much of the file was used, so rows can never be left out without a message
+function showFileCheck() {
+  const c = fileCheck, n = x => x.toLocaleString('en-US'), day = c.last.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  $('file-check').textContent = `${n(c.used)} of ${n(c.rows)} rows · data to ${day}`;
+  const msg = [];
+  if (c.used < c.rows) msg.push(`${n(c.rows - c.used)} of ${n(c.rows)} rows (${n(Math.round(c.lost))} h) were not used, because the date, the name or the manager could not be read. The results are not complete.`);
+  if (dateUnclear) msg.push('The order of day and month is not clear in this file (no day above 12). Dates were read as month-day. Check the months before using the results.');
+  $('file-warn').textContent = msg.join('\n'); $('file-warn').hidden = !msg.length;
+}
+
 function processData(rows) {
+  // Dates first: the order of day and month is read from the file, never assumed (v11)
+  const dateProblem = readDates(rows);
+  if (dateProblem) { showError(dateProblem); return; }
   // STEP 0: merge people who moved from Outsourcing to Ipsos (new ID / spelling)
   consolidatePeople(rows);
   // STEP 1: Build TEAMS dynamically from Direct Manager column
@@ -1085,12 +1132,11 @@ function processData(rows) {
     const [fn, ln] = rowName(row);
     const key = fn + '|' + ln;
     if (!allPersonKeys.has(key)) continue;
-    const dateStr = String(getCol(row, 'Date') || '').trim();
     const proj = String(getCol(row, 'Project #', 'Project#', 'ProjectNumber') || '').trim();
     const task = String(getCol(row, 'Task') || '').trim();
     const hours = parseFloat(getCol(row, 'Hours') || 0) || 0;
-    const d = new Date(dateStr);
-    if (isNaN(d)) continue;
+    const d = row._date;
+    if (!d) continue;
     const month = d.getMonth() + 1, year = d.getFullYear();
     // Category detection — priority order matters
     const isVac = /vacation/i.test(task);
@@ -1120,6 +1166,10 @@ function processData(rows) {
 
   if (!allData.length) { showError('No data could be parsed from the file.'); return; }
 
+  const used = allData.length;
+  fileCheck = { rows: rows.length, used, last: rows.reduce((m, x) => x._date && (!m || x._date > m) ? x._date : m, null),
+    lost: rows.reduce((t, x) => t + (parseFloat(getCol(x, 'Hours')) || 0), 0) - allData.reduce((t, x) => t + x.hours, 0) };
+
   // STEP 3: Initialize filters
   const ymSet = new Set(allData.map(r => r.year * 100 + r.month));
   activeMonths = new Set(ymSet);
@@ -1130,7 +1180,7 @@ function processData(rows) {
   buildHierarchySelect();
   buildTeamFilters();
   resetScope(); cmpA = cmpB = null;
-  setLoading(false); keepGood();
+  setLoading(false); keepGood(); showFileCheck();
   update();
   setView('overview');
   showDashboard();
